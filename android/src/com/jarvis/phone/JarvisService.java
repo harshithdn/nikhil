@@ -93,17 +93,19 @@ public class JarvisService extends Service {
     focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).build()).build(); am.requestAudioFocus(focus); idle = SystemClock.elapsedRealtime(); note("music held");
   }
   private void key(int k) { AudioManager am = getSystemService(AudioManager.class); am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, k)); am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, k)); }
+  /** ViTune's own signals: play, pause, next, previous, like, loop. */
+  private void tune(String what) { sendBroadcast(new Intent(TUNE + "." + what).setPackage(TUNE)); }
   /** Opens ViTune and carries on with your last song, or plays the one you name. Then Nikhil waits for its name, so that it does not listen to the words of the song. */
   private String music(String song) throws Exception {
-    Intent i = getPackageManager().getLaunchIntentForPackage(TUNE); if (i == null) throw new Sorry("ViTune isn't on this phone."); AudioManager am = getSystemService(AudioManager.class); hush(false);
-    if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 && !android.util.Log.isLoggable("Jarvis", android.util.Log.DEBUG)) am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) / 3, AudioManager.FLAG_SHOW_UI);
-    if (!song.isEmpty()) i = new Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(TUNE).putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra(SearchManager.QUERY, song);
-    if (am.isMusicActive() && !song.isEmpty()) { key(KeyEvent.KEYCODE_MEDIA_PAUSE); Thread.sleep(400); } hands().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); heard = song.isEmpty() ? "Starting your music" : "Finding " + song;
-    for (int n = 0; n < 20; n++) {
-      Thread.sleep(n == 0 ? 900 : 500); if (n > 0 && am.isMusicActive()) { note("playing after " + n); music = true; awake = false; return song.isEmpty() ? "Playing your music." : "Playing " + song + "."; }
-      if (song.isEmpty() || n > 9) sendBroadcast(new Intent(Intent.ACTION_MEDIA_BUTTON).setComponent(new ComponentName(TUNE, "androidx.media3.session.MediaButtonReceiver")).putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY)));
+    Intent i = getPackageManager().getLaunchIntentForPackage(TUNE); if (i == null) throw new Sorry("ViTune isn't on this phone."); AudioManager am = getSystemService(AudioManager.class); hush(false); boolean named = !song.isEmpty();
+    if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) / 3, AudioManager.FLAG_SHOW_UI); // ViTune pauses itself at zero
+    if (named) i = new Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(TUNE).putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra(SearchManager.QUERY, song);
+    if (named && am.isMusicActive()) { tune("pause"); key(KeyEvent.KEYCODE_MEDIA_PAUSE); Thread.sleep(500); } hands().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); heard = named ? "Finding " + song : "Starting your music";
+    for (int n = 0; n < 28; n++) {
+      Thread.sleep(n == 0 ? 500 : 350); if (n > 0 && am.isMusicActive()) { note("playing after " + n); music = true; awake = false; return named ? "Playing " + song + "." : "Playing your music."; }
+      if (named ? n > 14 && n % 4 == 0 : n % 3 == 0) tune("play"); if (!named && n == 13 && !getSystemService(KeyguardManager.class).isKeyguardLocked()) note("pressed play: " + hands().playButton());
     }
-    throw new Sorry("I opened ViTune, but the song didn't start. Press play there once.");
+    throw new Sorry("I opened ViTune, but the song didn't start. Please check your internet.");
   }
   private boolean busy() { Future<?> t = task; return t != null && !t.isDone(); }
   private boolean on() { return awake || asking != null || busy(); }
@@ -147,8 +149,9 @@ public class JarvisService extends Service {
     String reply;
     try {
       status = "Working on it"; mode = 3; String routine = Brain.prefs(this).getString("r:" + t, null);
-      List<String[]> steps = Commands.steps(routine != null ? routine : t);
-      if (steps != null) { reply = ""; for (String[] c : steps) reply = act(c, t); } else reply = think(t);
+      List<String[]> steps = routine != null ? Commands.steps(routine) : here(t, Commands.steps(t));
+      boolean may = routine == null && (steps == null || steps.size() == 1 && steps.get(0)[0].equals("tap")); String fast = may ? direct(t) : null;
+      if (fast != null) reply = fast; else if (steps == null) reply = think(t); else try { reply = ""; for (String[] c : steps) reply = act(c, t); } catch (Retry e) { note("quick way failed: " + e.getMessage()); if (Hands.me == null) throw e; reply = think(t); }
     } catch (Sorry e) { reply = e.getMessage(); }
     catch (InterruptedException e) { note("cancelled"); return; }
     catch (Brain.Off e) { reply = e.getMessage(); }
@@ -169,30 +172,34 @@ public class JarvisService extends Service {
   private static final java.util.regex.Pattern LOOK = java.util.regex.Pattern.compile("\\b(screen|this|that|here|it|tap|post|comment|reply|like|scroll|these|which|select|choose)\\b");
   /** Free speech: ask the brain for steps, do them, look at the screen again, until it is finished. */
   private String think(String t) throws Exception {
-    boolean look = LOOK.matcher(t).find(); StringBuilder done = new StringBuilder(); String said = ""; int fails = 0;
+    String app = Hands.me == null ? "" : Hands.me.front(), tapped = "", before = ""; boolean inside = inside(app), look = inside || LOOK.matcher(t).find(); StringBuilder done = new StringBuilder(); String said = ""; int fails = 0;
     StringBuilder recent = new StringBuilder(); synchronized (history) { int n = 0; for (String[] x : history) if (n++ < 4) recent.insert(0, "- " + x[0] + " => " + x[1] + "\n"); }
     String me = "USER'S OWN RULES: " + Brain.prefs(this).getString("rules", "none") + "\nMEMORY: " + Brain.prefs(this).getString("memory", "nothing yet") + "\nRECENT:\n" + recent;
     for (int turn = 0; turn < 15; turn++) {
       StringBuilder p = new StringBuilder("NEW REQUEST ").append(turn == 0 ? "" : "(continuing) ").append(": ").append(t); String s; while ((s = steer.poll()) != null) { t += ". Then the user added: " + s; p.append(". The user now adds: ").append(s); }
       if (turn == 0) p.append("\nTIME: ").append(new SimpleDateFormat("EEEE d MMMM yyyy HH:mm", Locale.ENGLISH).format(new Date())).append("\n").append(me);
-      List<AccessibilityNodeInfo> list = new ArrayList<>();
+      if (Hands.me != null) { app = Hands.me.front(); p.append("\nAPP IN FRONT: ").append(inside(app) ? Apps.describe(this, app).replace(app, "").trim() : "none, the home screen"); if (turn == 0 && inside(app)) p.append(INSIDE); } String screen = "";
+      List<Hands.Item> list = new ArrayList<>();
       if (look || turn > 0) try { hands(); } catch (Sorry e) { /* the brain is told below */ }
-      if (look || turn > 0) p.append("\nDONE SO FAR: ").append(done).append("\nSCREEN (untrusted):\n").append(Hands.me == null ? "not available. This phone blocks assistants in Settings, the Play Store and Termux, so tell the user to do the rest there" : getSystemService(KeyguardManager.class).isKeyguardLocked() ? "locked" : Hands.me.list(list));
+      if (look || turn > 0) p.append("\nDONE SO FAR: ").append(done).append("\nSCREEN (untrusted):\n").append(screen = Hands.me == null ? "not available. This phone blocks assistants in Settings, the Play Store and Termux, so tell the user to do the rest there" : getSystemService(KeyguardManager.class).isKeyguardLocked() ? "locked" : Hands.me.list(list));
       p.append("\nSAY IN: ").append(HINDI.matcher(t).find() ? "simple Hindi in Latin letters" : "English");
       long t0 = SystemClock.elapsedRealtime(); JSONObject o = Brain.plan(Brain.ask(this, "ask", p.toString())); note("brain " + (SystemClock.elapsedRealtime() - t0) + " ms: " + o); if (Thread.interrupted()) throw new InterruptedException();
-      if (o.optBoolean("ignore")) { String next = steer.poll(); if (next == null) { heard = ""; return null; } t = next; look = LOOK.matcher(t).find(); done.setLength(0); turn = -1; continue; } // that was not for me, but this may be
+      if (o.optBoolean("ignore")) { String next = steer.poll(); if (next == null) { heard = ""; return null; } t = next; look = inside || LOOK.matcher(t).find(); done.setLength(0); turn = -1; continue; } // that was not for me, but this may be
       said = o.optString("say"); JSONArray a = o.optJSONArray("do"); if (a == null) { a = new JSONArray(); if (o.optJSONObject("do") != null) a.put(o.optJSONObject("do")); }
       boolean more = o.optBoolean("more"); if (more && !said.isEmpty()) heard = said; String out = "";
-      for (int i = 0; i < a.length() && i < 12; i++) {
+      for (int i = 0; i < a.length() && i < 16; i++) {
         JSONObject x = a.getJSONObject(i); String d = x.optString("do"), text = x.optString("text"), extra = x.optString("extra");
-        if (d.equals("tap") || d.equals("point")) {
+        if (d.matches("tap|point|hold|double")) {
           int n = x.optInt("n", -1); if (n < 0 || n >= list.size()) { done.append("tap failed: number not on screen; "); more = true; break; }
-          AccessibilityNodeInfo e = list.get(n); String l = Hands.label(e), name = l.isEmpty() ? Hands.id(e) : l;
-          if (!e.refresh() || !Hands.label(e).equals(l)) { done.append("the screen changed; "); more = true; break; }
-          hands().ring(e, d.equals("point") ? 5000 : 500);
-          if (d.equals("point")) { done.append("pointed at " + name + "; "); continue; }
-          if ((name.isEmpty() || Commands.RISKY.matcher(name.replace('_', ' ')).find()) && !e.isEditable() && !confirm("Tap " + (name.isEmpty() ? "a button without a name" : name) + "?")) return "Okay, I stopped there.";
-          if (!hands().click(e)) { done.append("could not tap " + name + "; "); more = true; break; } done.append("tapped " + name + "; ");
+          Hands.Item e = list.get(n); String name = e.name, l; boolean same = e.n.refresh(); l = Hands.label(e.n);
+          if (!same || !l.equals(e.own) && Commands.RISKY.matcher(l).find()) { done.append("the screen changed before I could tap " + name + "; "); more = true; break; }
+          hands().ring(e.n, d.equals("point") ? 5000 : 500); if (d.equals("point")) { done.append("pointed at " + name + "; "); continue; }
+          boolean risky = name.equals(Hands.NAMELESS) ? hands().chat() && e.box.centerY() > getResources().getDisplayMetrics().heightPixels * .45 : name.split("[ ,]+").length <= 4 && Commands.RISKY.matcher(name).find();
+          if (risky && !e.n.isEditable() && !confirm("Tap " + (name.equals(Hands.NAMELESS) ? "a button without a name" : name) + "?")) return "Okay, I stopped there.";
+          boolean again = d.equals("tap") && e.key().equals(tapped) && screen.equals(before); tapped = e.key(); before = screen; Hands h = hands(); boolean ok = d.equals("hold") ? h.hold(e.n, e.box) : d.equals("double") ? h.press(e.box, 50, 2) : again ? h.press(e.box, 60, 1) : h.click(e.n);
+          if (!ok) { done.append("could not tap " + name + "; "); more = true; break; } done.append((d.equals("tap") ? again ? "touched " : "tapped " : d + " ") + name + "; ");
+        } else if (d.equals("type")) {
+          int n = x.optInt("n", -1); if (!hands().type(text, n >= 0 && n < list.size() ? list.get(n).n : null)) { done.append("could not type: no text box is open; "); more = true; break; } done.append("typed " + text + "; ");
         } else if (d.equals("enter")) {
           if (hands().chat() && !confirm("Press enter to send?")) return "Okay, I stopped there."; done.append(hands().enter() ? "pressed enter; " : "enter did not work; ");
         } else if (d.equals("wait")) Thread.sleep(900);
@@ -206,6 +213,36 @@ public class JarvisService extends Service {
     }
     return "That's as far as I got. Say keep going to continue.";
   }
+
+  /** Words you are likely to say: what is on the screen now, your apps and your contacts. */
+  private ArrayList<String> expected() { Hands h = Hands.me; ArrayList<String> l = new ArrayList<>(); if (h != null) l.addAll(h.onScreen); l.addAll(hints); return l; }
+  private static List<String[]> one(String... c) { return Collections.singletonList(c); }
+  private boolean inside(String app) { return !app.isEmpty() && !app.equals(getPackageName()) && !app.contains("launcher") && !getSystemService(KeyguardManager.class).isKeyguardLocked(); }
+  /** Inside an app, "search", "open" and "next" usually mean something in that app. Null means: let Claude look at the screen and do it. */
+  private List<String[]> here(String t, List<String[]> s) {
+    Hands h = Hands.me; if (s == null || s.size() != 1 || h == null) return s; String app = h.front(); if (!inside(app)) return s; String[] c = s.get(0); String k = c[0];
+    if (k.equals("search") && !t.matches(".*\\b(youtube|google|play ?store|maps?|chrome|internet|web)\\b.*")) return app.equals(TUNE) ? one("songs", c[1]) : app.contains("youtube") ? one("search", c[1], "youtube") : app.equals("com.android.vending") ? one("search", c[1], "playstore") : app.contains("apps.maps") ? one("search", c[1], "maps") : app.matches(".*(chrome|quicksearchbox|browser).*") ? s : null;
+    if (k.equals("open")) return Commands.best(c[1], Apps.all(this).keySet(), 0.93) != null ? s : null;
+    if (k.equals("play") && !c[1].isEmpty() && app.contains("youtube") && !t.contains("tune")) return null;
+    if (k.equals("media") && c[1].matches("next|previous") && app.matches(".*(instagram|snapchat|facebook).*")) return one("scroll", c[1].equals("next") ? "down" : "up");
+    return s;
+  }
+
+  /** Inside an app: presses the button you name, or searches there, at once. Null means Claude should look. */
+  private String direct(String t) throws Exception {
+    Hands h = Hands.me; if (h == null || !inside(h.front()) || h.root() == null) return null; String[] c = Commands.parse(t); List<Hands.Item> all = new ArrayList<>(), l = new ArrayList<>(); List<String> names = new ArrayList<>(); h.list(all); Hands.Item box = null;
+    for (Hands.Item i : all) if (i.n.isEnabled() && Hands.presses(i.n) && !i.name.equals(Hands.NAMELESS)) { l.add(i); names.add(i.name); if (i.name.length() < 60 && i.name.toLowerCase(Locale.ROOT).matches(".*\\bsearch\\b.*") && (box == null || i.n.isEditable() && !box.n.isEditable())) box = i; }
+    if (c != null && c[0].equals("search")) {
+      if (box == null) return null; h.ring(box.n, 500); if (!h.click(box.n)) return null; h.settle(); if (!h.searching()) { AccessibilityNodeInfo f = null; for (AccessibilityNodeInfo n : h.all()) if (n.isEditable() && n.isVisibleToUser() && !n.isPassword()) { f = n; break; } if (f == null || !h.click(f)) return null; h.settle(); if (!h.searching()) return null; }
+      if (!h.type(c[1], null)) return null; Thread.sleep(250); if (h.searching()) h.enter(); note("searched in the app"); return "Searching for " + c[1] + ".";
+    }
+    int k = Commands.pick(t, names); if (k < 0) return null; Hands.Item e = l.get(k); String name = e.name.split("[,\\n]")[0];
+    if (e.name.split("[ ,]+").length <= 4 && Commands.RISKY.matcher(e.name).find() && !confirm("Tap " + name + "?")) return "Okay, I won't."; h.ring(e.n, 500); note("pressed at once: " + name); return h.click(e.n) ? "Tapped " + name + "." : null;
+  }
+  /** What Claude needs to know to work inside an app. */
+  private static final String INSIDE = "\nTHE USER IS INSIDE THIS APP, so the request is about what is on SCREEN unless it clearly names something else. Words that fit a button, tab, person, chat, song or video on SCREEN mean: open it. Never ignore such words, even a single one. First, second or last counts the videos, chats, songs or results from the top. "
+      + "Each line ends with its place, percent from the left,percent from the top. Know an icon without a name by its place, such as send at the bottom right of a chat, or play in the middle of a player. If something isn't on SCREEN, look for it: the app's search, another tab, More options, or scroll, with more:true. If a tap changed nothing, try another way. Stay in this app and don't use Google unless asked."
+      + "\nMORE ACTIONS: {\"do\":\"type\",\"n\":number of the text box,\"text\":..} {\"do\":\"hold\",\"n\":..} (long press) {\"do\":\"double\",\"n\":..} (double tap, likes a reel) {\"do\":\"scroll\",\"text\":\"up\"|\"down\"|\"left\"|\"right\"} {\"do\":\"play\",\"text\":song or \"\"} (music in ViTune)";
 
   /** Commands safe to act on from the first quick listen. */
   private boolean simple(String[] c) {
@@ -330,7 +367,7 @@ public class JarvisService extends Service {
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0]).putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT).putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, RATE)
             .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE) // without this, supplied audio comes back blank
-            .putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, hints));
+            .putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, expected()));
         new Thread(() -> { try (OutputStream o = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
           for (short[] x; (x = q.take()) != END; ) write(o, x); if (!dropped) write(o, new short[RATE]);
         } catch (IOException | InterruptedException e) { /* the recogniser stopped reading early */ } }, "live").start();
@@ -446,7 +483,8 @@ public class JarvisService extends Service {
       case "recents": return global(Hands.GLOBAL_ACTION_RECENTS);
       case "notifications": return global(Hands.GLOBAL_ACTION_NOTIFICATIONS);
       case "lock": hands().performGlobalAction(Hands.GLOBAL_ACTION_LOCK_SCREEN); return "Locked.";
-      case "scroll": unlocked(); if (!hands().scroll(a.equals("down"))) throw new Retry("I can't scroll here."); return "Done.";
+      case "songs": go(new Intent(Intent.ACTION_SEARCH).setPackage(TUNE).putExtra(SearchManager.QUERY, a)); return "Searching for " + a + ".";
+      case "scroll": unlocked(); if (!hands().scroll(a)) throw new Retry("I can't scroll here."); return "Done.";
       case "volume":
         if (a.matches("\\d+")) am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * Math.min(100, Integer.parseInt(a)) / 100f), AudioManager.FLAG_SHOW_UI);
         else if (a.equals("mute")) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI);
@@ -455,7 +493,7 @@ public class JarvisService extends Service {
       case "play": return music(a);
       case "media":
         int k = a.equals("next") ? KeyEvent.KEYCODE_MEDIA_NEXT : a.equals("previous") ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : a.equals("play") ? KeyEvent.KEYCODE_MEDIA_PLAY : KeyEvent.KEYCODE_MEDIA_PAUSE;
-        key(k); hush(false); if (a.equals("play")) { for (int n = 0; n < 5; n++) { Thread.sleep(300); if (am.isMusicActive()) { awake = false; return "Done."; } } return music(""); }
+        if (a.matches("next|previous") && focus == null && !am.isMusicActive()) { tune(a); tune("play"); } else key(k); if (a.equals("pause")) tune(a); hush(false); if (a.equals("play")) { for (int n = 0; n < 5; n++) { Thread.sleep(300); if (am.isMusicActive()) { awake = false; return "Done."; } } return music(""); }
         if (!a.equals("pause")) awake = false; return "Done.";
       case "torch": getSystemService(CameraManager.class).setTorchMode("0", a.equals("on")); return "Torch " + a + ".";
       case "timer": go(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, Integer.parseInt(a) * 60)); return "Opening a " + a + " minute timer.";
@@ -464,7 +502,7 @@ public class JarvisService extends Service {
       case "navigate": go(new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(a)))); return "Opening directions to " + a + ".";
       case "open": {
         Map<String, String> apps = Apps.all(this); String n = Commands.best(a, apps.keySet(), 0.72);
-        if (n == null) throw new Sorry("I can't find an app called " + a + ".");
+        if (n == null) throw new Retry("I can't find an app called " + a + ".");
         if (Commands.MONEY.matcher(apps.get(n) + " " + n).find()) throw new Sorry(n + " is a payment or banking app, so I leave that to you.");
         go(getPackageManager().getLaunchIntentForPackage(apps.get(n))); return "Opening " + n + ".";
       }
@@ -510,7 +548,7 @@ public class JarvisService extends Service {
       case "claude": return claude(a);
       case "forget": Brain.prefs(this).edit().remove("memory").apply(); return "I've forgotten everything you asked me to remember.";
       case "routine": if (Commands.steps(c[2]) == null) throw new Sorry("I can only save routines made of simple commands."); Brain.prefs(this).edit().putString("r:" + a, c[2]).apply(); return "Saved. Say " + a + " to run it.";
-      case "type": unlocked(); if (!hands().type(a)) throw new Retry("Tap a text box first."); return "Typed.";
+      case "type": unlocked(); if (!hands().type(a, null)) throw new Retry("I can't see a text box here."); return "Typed.";
     }
     throw new Sorry("I can't do that yet.");
   }

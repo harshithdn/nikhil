@@ -23,7 +23,8 @@ final class Commands {
     if (t.matches("(show )?(the )?recent(s| apps)")) return c("recents");
     if (t.matches("(show |open )?(the )?notifications?")) return c("notifications");
     if (t.matches("lock( it| screen| the screen| the phone| my phone)?")) return c("lock");
-    if ((m = m("scroll (up|down)", t)) != null) return c("scroll", m.group(1));
+    if ((m = m("(?:scroll|go|move|swipe)(?: the (?:page|screen))? (up|down|left|right)(?: (?:a )?(?:bit|little|more|again))*", t)) != null) { String d = m.group(1); return c("scroll", !t.startsWith("swipe") ? d : d.equals("up") ? "down" : d.equals("down") ? "up" : d.equals("left") ? "right" : "left"); }
+    if ((m = m("(next|previous)(?: (?:reel|short|post|(status|story)))", t)) != null) return c("scroll", m.group(1).equals("next") ? m.group(2) != null ? "right" : "down" : m.group(2) != null ? "left" : "up");
     if ((m = m("(?:turn )?(?:the )?volume (up|down)|turn (up|down) (?:the )?volume", t)) != null) return c("volume", m.group(1) != null ? m.group(1) : m.group(2));
     if ((m = m("(?:set )?(?:the )?volume (?:to |at )?(\\d{1,3})(?: percent)?", t)) != null) return c("volume", m.group(1));
     if (t.matches("(take (a )?)?screen ?shot")) return c("screenshot");
@@ -38,7 +39,7 @@ final class Commands {
     if (t.matches("(?:play|start|resume|continue|put on|turn on|open)(?: (?:some|the|my|a|any|me|last|same))*(?: (?:music|songs?|gaana|gana|gaane|gane))" + tune + "?(?: again| now)?|resume" + tune + "|(?:open|play|start|resume) (?:vi ?tunes?|v tunes?)(?: and (?:play|resume|start)(?: (?:the|my|some))?(?: (?:music|songs?))?)?|(?:gaana|gana|gaane|gane|music|songs?) (?:chalao|chala do|chalu karo|bajao|baja do|lagao|laga do|shuru karo|sunao|suna do|play karo)")) return c("play", "");
     if (t.matches("(?:stop|pause|turn off|switch off|close)(?: (?:the|my|this|playing))*(?: (?:music|songs?|gaana|gana|vi ?tunes?))|(?:gaana|gana|gaane|gane|music|songs?) (?:band karo|band kar do|bandh karo|roko|rok do|stop karo)|stop playing")) return c("media", "pause");
     if ((m = m("(?:play |go to |skip to )?(?:the )?(next|previous) (?:song|music|track|one|gaana|gana)|(skip|agla|pichla)(?: (?:this|the))?(?: (?:song|track|gaana|gana))?(?: (?:chalao|bajao|lagao))?", t)) != null) return c("media", m.group(1) != null ? m.group(1) : m.group(2).equals("pichla") ? "previous" : "next");
-    if (!t.matches(".*\\b(youtube|spotify|video|jio|movie|film)\\b.*") && !t.contains(" and ")) {
+    if (!t.matches(".*\\b(youtube|spotify|video|jio|movie|film|first|second|third|fourth|fifth|this|that|these|it|one|top)\\b.*") && !t.contains(" and ")) {
       if ((m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any )?(?:songs?|music) (?:by|of|from|called|named) (.+?)" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any |my )?(.+? (?:songs?|music|gaana|gaane))" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (.+?)" + tune, t)) != null) return c("play", m.group(1));
     }
     if (t.equals("resume")) return c("media", "play");
@@ -54,7 +55,7 @@ final class Commands {
     if ((m = m("(?:send )?(?:a )?(?:whatsapp )?(?:message|whatsapp)(?: to)? (.+?) (?:saying|that) (.+)", t)) != null) return c("message", m.group(1), m.group(2));
     if ((m = m("(?:send )?(?:a )?(?:whatsapp )?(?:message|whatsapp)(?: to)? (.+?)(?: on whatsapp)?", t)) != null) return c("message", m.group(1), "");
     if ((m = m("(?:tap|press|click)(?: on)? (?!.* (?:and|then) )(.+)", t)) != null) return c("tap", m.group(1));
-    if ((m = m("type (.+)", t)) != null) return c("type", m.group(1));
+    if ((m = m("type (.+?)(?: (?:in|into|on) (?:the |this )?(?:(?:search|message|text|chat) ?)?(?:box|bar|field))?", t)) != null) return c("type", m.group(1));
     if ((m = m("(?:open|launch|start) (?:the )?(.+?)(?: app)?", t)) != null && !m.group(1).matches(".*\\b(and|then|on|in|for|my last|new|a)\\b.*")) return c("open", m.group(1));
     return null;
   }
@@ -69,6 +70,24 @@ final class Commands {
   static boolean yes(String s) {
     s = s.toLowerCase(Locale.ROOT).trim();
     return s.matches("(yes|yeah|yep|sure|confirm|go ahead|do it|send it)\\b.*") && !s.matches(".*\\b(no|not|don't|stop|cancel|wait)\\b.*");
+  }
+
+  /** The name of a button, from "open the reels tab" or only "reels". */
+  static String button(String t) {
+    String w = " " + t.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}0-9' ]", " ").replaceAll("\\s+", " ").trim() + " ";
+    w = w.replaceAll("^ (?:(?:please|can you|could you|now|just|then|go|into|to|open|show|me|tap|press|click|hit|select|choose|the|my|on|in) )+", " ");
+    return w.replaceAll("(?: (?:(?:ka|ki|ke) )?(?:button|tab|option|icon|page|section|chat|please|now|kholo|khol do|dikhao|dabao|pe jao|par jao))+ $", " ").trim();
+  }
+  /** Which of these buttons is meant: its number, or -1 when none or more than one fits. A bare word must fit exactly. */
+  static int pick(String t, List<String> names) {
+    String b = button(t), w = squash(b); if (w.length() < 3 || b.split(" ").length > 5) return -1; boolean asked = !b.equals(t.toLowerCase(Locale.ROOT).trim()); int top = -1; double score = 0; boolean two = false;
+    for (int i = 0; i < names.size(); i++) {
+      double s = 0; String[] p = names.get(i).toLowerCase(Locale.ROOT).split("[,\\n|\u2022\u00b7]"); s = like(w, squash(names.get(i)));
+      for (int k = 0; k < p.length && k < 3; k++) s = Math.max(s, like(w, squash(p[k])) - k * 0.02);
+      if (asked && p.length > 0 && p[0].trim().startsWith(b + " ")) s = Math.max(s, 0.9);
+      if (s > score + 0.03) { score = s; top = i; two = false; } else if (s > score - 0.03) { two = true; if (s > score) { score = s; top = i; } }
+    }
+    return two || score < (asked && w.length() > 4 ? 0.84 : 0.97) ? -1 : top;
   }
 
   /** Best matching name, or null. Spaces are ignored because the recogniser splits unknown words. */
