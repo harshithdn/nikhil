@@ -90,9 +90,12 @@ final class When {
   static String at(String l, Calendar t, Calendar now, String again) {
     Calendar a = (Calendar) now.clone(), b = (Calendar) t.clone(); for (Calendar x : new Calendar[]{a, b}) { x.set(Calendar.HOUR_OF_DAY, 12); x.set(Calendar.MINUTE, 0); x.set(Calendar.SECOND, 0); x.set(Calendar.MILLISECOND, 0); } long days = Math.round((b.getTimeInMillis() - a.getTimeInMillis()) / 86400000.); int k = l.equals("te") ? 1 : l.equals("kn") ? 2 : l.equals("hi") ? 3 : 0;
     Locale at = k == 0 ? Locale.ENGLISH : Locale.forLanguageTag(l + "-IN"); String name = new java.text.SimpleDateFormat("EEEE", at).format(t.getTime()), day = again.equals("daily") ? new String[]{"every day", "ప్రతి రోజూ", "ಪ್ರತಿ ದಿನ", "हर रोज़"}[k] : again.startsWith("week") ? new String[]{"every " + name, "ప్రతి " + name, "ಪ್ರತಿ " + name, "हर " + name}[k] : days <= 0 ? "" : days == 1 ? new String[]{"tomorrow", "రేపు", "ನಾಳೆ", "कल"}[k] : days < 7 ? (k == 0 ? "on " : "") + name : (k == 0 ? "on " : "") + new java.text.SimpleDateFormat("d MMMM", at).format(t.getTime());
-    int h = t.get(Calendar.HOUR_OF_DAY), m = t.get(Calendar.MINUTE), part = h < 4 || h >= 20 ? 3 : h < 12 ? 0 : h < 16 ? 1 : 2; String c = clock(l, t); if (k == 0) return (day.isEmpty() ? "" : day + " ") + "at " + c; String when = new String[][]{{"ఉదయం", "మధ్యాహ్నం", "సాయంత్రం", "రాత్రి"}, {"ಬೆಳಿಗ್ಗೆ", "ಮಧ್ಯಾಹ್ನ", "ಸಂಜೆ", "ರಾತ್ರಿ"}, {"सुबह", "दोपहर", "शाम", "रात"}}[k - 1][part];
+    int m = t.get(Calendar.MINUTE); String c = clock(l, t); if (k == 0) return (day.isEmpty() ? "" : day + " ") + "at " + c; String when = part(l, t);
     String end = k == 1 ? m == 0 ? " గంటలకు" : "కి" : k == 2 ? m == 0 ? " ಗಂಟೆಗೆ" : "ಕ್ಕೆ" : " बजे"; return (day.isEmpty() ? "" : day + " ") + when + " " + c + end;
   }
+  /** The part of the day, రాత్రి, ರಾತ್ರಿ or रात. Nothing in English, where the clock says AM or PM. */
+  static String part(String l, Calendar t) { int h = t.get(Calendar.HOUR_OF_DAY), k = l.equals("te") ? 0 : l.equals("kn") ? 1 : l.equals("hi") ? 2 : -1; return k < 0 ? "" : PARTS[k][h < 4 || h >= 20 ? 3 : h < 12 ? 0 : h < 16 ? 1 : 2]; }
+  private static final String[][] PARTS = {{"ఉదయం", "మధ్యాహ్నం", "సాయంత్రం", "రాత్రి"}, {"ಬೆಳಿಗ್ಗೆ", "ಮಧ್ಯಾಹ್ನ", "ಸಂಜೆ", "ರಾತ್ರಿ"}, {"सुबह", "दोपहर", "शाम", "रात"}};
   /** Only the clock: 6:30 AM in English, 6 or 6:30 in the others. */
   static String clock(String l, Calendar t) { int h = t.get(Calendar.HOUR), m = t.get(Calendar.MINUTE); if (h == 0) h = 12; String c = l.equals("en") || m > 0 ? h + ":" + (m < 10 ? "0" : "") + m : "" + h; return l.equals("en") ? (m == 0 ? "" + h : c) + (t.get(Calendar.AM_PM) == Calendar.AM ? " AM" : " PM") : c; }
   /** A length of time in words. of: the form before a noun, 5 నిమిషాల టైమర్. */

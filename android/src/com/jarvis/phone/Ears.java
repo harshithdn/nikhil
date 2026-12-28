@@ -61,29 +61,31 @@ final class Ears {
   /** Does somebody have words for all the time you talked? called: the name in front does not count. */
   static boolean whole(Map<String, List<String>> m, double spoken, boolean called) { for (List<String> l : m.values()) if (letters(called ? Tongue.bare(l.get(0)) : l.get(0)) >= spoken * 6) return true; return false; }
   /** True when the good recognisers were there and heard no words at all, so it was a noise or a voice far away. */
-  boolean nothing() { int n = 0; List<Ear> all = new ArrayList<>(far.values()); if (near != null) all.add(near); for (Ear e : all) { if (!e.heard().isEmpty()) return false; if (e.over() && (e.error == SpeechRecognizer.ERROR_NO_MATCH || e.error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) n++; } return n > 1 || n == 1 && far.isEmpty(); }
+  boolean nothing() { int n = 0; List<Ear> all = new ArrayList<>(far.values()); if (near != null) all.add(near); for (Ear e : all) { if (!e.heard().isEmpty()) return false; if (e.blank(calm) || e.over() && (e.error == SpeechRecognizer.ERROR_NO_MATCH || e.error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) n++; } return n > 1 || n == 1 && far.isEmpty(); }
   /** Was it only "Nikhil"? */
   private static boolean name(Map<String, List<String>> m) { boolean yes = false; for (List<String> l : m.values()) { String x = l.get(0).trim(); if (Tongue.wake(x) > 0) { if (!Tongue.strip(x).isEmpty()) return false; yes = true; } else if (x.indexOf(' ') > 0) return false; } return yes; }
-  private long t0, calm; private Map<String, List<String>> was; private int same, ready = -1; private boolean sense; private long again;
+  private long t0, calm; private Map<String, List<String>> was; private int same, ready = -1; private boolean sense;
   /** You are quiet now, but perhaps you go on. A second of silence at once makes the recognisers write down the words they still hold back, about 0.2 s sooner, and nothing is lost. */
   void pause() { if (calm > 0) return; calm = SystemClock.elapsedRealtime(); sound.put(new short[Ear.RATE]); if (!queue.isEmpty()) for (Ear e : far.values()) if (e.text().isEmpty() && calm - e.born > 500) e.finish(); } // who wrote nothing at all makes room for the next language
-  void resume() { calm = 0; for (String l : new ArrayList<>(far.keySet())) if (far.get(l).enough) { far.remove(l).drop(); queue.add(l); } more(); } // who was sent away too early hears it from the start
+  void resume() { calm = 0; for (String l : new ArrayList<>(far.keySet())) if (far.get(l).enough || far.get(l).gave) { far.remove(l).drop(); queue.add(l); } more(); } // who was sent away too early hears it from the start
   boolean paused() { return calm > 0; }
   void end() { sound.end(); }
   /** In the silence: a language that wrote nothing makes room for the next one. */
   void hurry(Collection<String> names, double spoken) {
-    long now = SystemClock.elapsedRealtime(), t = now - calm; if (calm == 0 || queue.isEmpty()) { more(); return; }
+    long now = SystemClock.elapsedRealtime(), t = now - calm; if (calm == 0 || queue.isEmpty()) { more(); return; } free();
     for (Ear e : far.values()) if (!e.over() && !e.enough && e.text().isEmpty() && now - Math.max(e.born, calm) > 300) e.finish(); if (t > 240) swap(names, t > 300 ? spoken : 0); more();
   }
+  /** Who said that it understood nothing makes room at once. */
+  private void free() { if (calm > 0 && !queue.isEmpty()) for (Ear e : far.values()) if (!e.over() && !e.gave && e.text().isEmpty() && e.blank(calm)) e.give(); }
   /** Has everybody written all they heard and is nobody left to ask, or is one of them quite sure? */
-  boolean settled(double spoken) { if (calm > 0 && strong(spoken)) return true; if (calm == 0 || !queue.isEmpty() || far.isEmpty()) return false; for (Ear e : far.values()) if (!e.sure(calm)) return false; return true; }
+  boolean settled(double spoken) { if (calm > 0 && strong(spoken)) return true; if (calm == 0 || !queue.isEmpty() || far.isEmpty()) return false; boolean any = false; for (Ear e : far.values()) { if (!e.sure(calm)) return false; any |= !e.text().isEmpty(); } return any; }
   /** The sound is over: waits until everyone has finished, or until there is no doubt. clear: is this a known command? spoken: how many seconds you talked. */
   Map<String, List<String>> finish(long max, double spoken, Predicate<Map<String, List<String>>> clear, Collection<String> names) throws InterruptedException {
     if (t0 == 0) t0 = SystemClock.elapsedRealtime(); sound.end(); Map<String, List<String>> m; while ((m = look(max, spoken, clear, names)) == null) Thread.sleep(25); return m;
   }
   /** Who has finished is asked before the words are read: the last words often come in between. */
   private Map<String, List<String>> look(long max, double spoken, Predicate<Map<String, List<String>>> clear, Collection<String> names) {
-    more(); long t = SystemClock.elapsedRealtime() - t0; Ear en = far.get("en"); boolean n = near == null || near.sure(calm), f = queue.isEmpty(), google = en != null && en.sure(calm); int over = near != null && n ? 1 : 0, open = 0; for (Ear e : far.values()) if (e.sure(calm)) over++; else { open++; f = false; }
+    free(); more(); long t = SystemClock.elapsedRealtime() - t0; Ear en = far.get("en"); boolean n = near == null || near.sure(calm), f = queue.isEmpty(), google = en != null && en.sure(calm); int over = near != null && n ? 1 : 0, open = 0; for (Ear e : far.values()) if (e.sure(calm)) over++; else { open++; f = false; }
     Map<String, List<String>> m = heard(); boolean whole = !m.isEmpty() && whole(m, time(spoken), first);
     same = m.equals(was) ? same + 1 : 0; was = m; if (same == 0 || over != ready) { ready = over; sense = !m.isEmpty() && (agree(m, spoken) || whole && clear.test(m) || strong(spoken)); }
     if (sense && (same >= 3 || open == 0 && !far.isEmpty())) return m; // what was written at the end does not change any more
@@ -91,15 +93,12 @@ final class Ears {
     boolean fits = false; if (t > max && whole) for (String l : m.keySet()) fits |= Tongue.fit(l, m.get(l).get(0), names) >= (f ? .6 : .85); // while a language has not answered yet, nearly good is not good enough
     if (t > max && (fits || t > max * 3 / 2)) return m; // half a sentence is worth a little more patience
     if (spoken < 1.2 && same >= 4 && name(m)) return m;
-    if (m.isEmpty() && spoken >= .8 && t > 900 && again == 0 && open > 0 && !Ear.cut()) { // somebody talked for a while, and Google writes nothing at all: ask once more, with the same sound
-      again = t; List<String> l = new ArrayList<>(); for (String x : far.keySet()) if (!far.get(x).over() && far.get(x).text().isEmpty()) l.add(x); JarvisService.note("no answer from " + l + ", asked again"); Collections.reverse(l); for (String x : l) { far.remove(x).drop(); queue.addFirst(x); } more();
-    }
-    if (m.isEmpty() && t > (spoken < .8 ? 700 : again > 0 ? again + 1700 : 1500)) return m; // nobody heard a word: a noise
+    if (m.isEmpty() && t > (spoken < .8 ? 900 : open > 0 && !Ear.cut() ? max : 1500)) return m; // nobody heard a word: a noise. While Google has not answered at all it is only slow, and asking again would make it refuse everything for seconds
     if (same % 4 == 3) swap(names, t > 250 ? spoken : 0);
     boolean silent = !far.isEmpty(), cut = Ear.cut(); for (Ear e : far.values()) silent &= (cut || !e.over()) && e.text().isEmpty();
     if (t > 1200 && same > 6 && !m.isEmpty() && clear.test(m)) return m; // something Nikhil can do, and nobody has written more for a while
     if (t > (cut ? 250 : 1300) && silent && n && same > (cut ? 2 : 6) && m.containsKey("en") && (sense || Tongue.fit("en", m.get("en").get(0), Collections.emptyList()) >= 0.75)) return m; // Google does not answer now, so what this phone heard has to do
-    return t > 900 && nothing() ? m : null;
+    return t > 900 && (open == 0 || t > 1600) && nothing() ? m : null;
   }
   /** Always call this at the end: a recogniser that stays open, or still waits for more sound, blocks all the next ones. */
   void drop() { sound.end(); queue.clear(); if (near != null) near.drop(); for (Ear e : far.values()) e.drop(); }

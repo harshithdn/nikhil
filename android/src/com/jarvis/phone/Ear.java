@@ -16,27 +16,28 @@ final class Ear {
     synchronized void end() { ended = true; notifyAll(); }
     synchronized short[] get(int i) throws InterruptedException { while (i >= parts.size() && !ended) wait(); return i < parts.size() ? parts.get(i) : null; }
   }
-  static final int RATE = 16000; private static final Handler MAIN = new Handler(Looper.getMainLooper());
-  final String lang; final long born = SystemClock.elapsedRealtime(); volatile long at, seg; volatile String part = "", detected = ""; volatile int error; volatile float sure = -1;
+  static volatile boolean trace; static final int RATE = 16000; private static final Handler MAIN = new Handler(Looper.getMainLooper());
+  final String lang; final long born = SystemClock.elapsedRealtime(); volatile long at, seg, opened, up; volatile String part = "", detected = ""; volatile int error; volatile float sure = -1;
   private final Context c; private final Sound sound; private final boolean local; private final ArrayList<String> hints, others;
   private final List<List<String>> segs = new ArrayList<>(); private final CountDownLatch done = new CountDownLatch(1);
-  private volatile boolean dropped; volatile boolean enough; private SpeechRecognizer sr; private ParcelFileDescriptor in; private int tries; // these three only on the main thread
+  private volatile int begins, ends, parts; private volatile long blank, wrote; private volatile boolean dropped; volatile boolean enough, gave; private SpeechRecognizer sr; private ParcelFileDescriptor in; private int tries; // these three only on the main thread
 
   /** local: the recogniser that never uses the internet. others: languages it may switch to by itself, or null. */
   Ear(Context c, Sound sound, String lang, boolean local, ArrayList<String> hints, ArrayList<String> others) {
     this.c = c; this.sound = sound; this.lang = lang; this.local = local; this.hints = hints; this.others = others; if (Build.VERSION.SDK_INT < 33) done.countDown(); else MAIN.post(this::open);
   }
   private void open() {
-    if (dropped) return; int go = ++tries;
+    if (dropped) return; int go = ++tries; begins = ends = parts = 0; blank = seg = wrote = 0; part = ""; synchronized (segs) { segs.clear(); } // it hears everything from the beginning
     try {
       ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe(); in = pipe[0]; sr = local ? SpeechRecognizer.createOnDeviceSpeechRecognizer(c) : SpeechRecognizer.createSpeechRecognizer(c);
       sr.setRecognitionListener(new RecognitionListener() {
         private void add(Bundle r) { List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); float[] f = r.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES); if (l != null && !l.isEmpty() && !l.get(0).trim().isEmpty()) { if (!local) lost = 0; synchronized (segs) { segs.add(l); } seg = SystemClock.elapsedRealtime(); JarvisService.note("sure " + (local ? "near" : lang.substring(0, 2)) + ": " + l); if (f != null && f.length > 0) sure = f[0]; part = ""; } }
-        public void onResults(Bundle r) { if (go != tries) return; add(r); over1(); } public void onSegmentResults(Bundle r) { if (go == tries) add(r); } public void onEndOfSegmentedSession() { if (go == tries) over1(); }
-        public void onError(int e) { if (go == tries) failed(e); }
-        public void onPartialResults(Bundle r) { List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if (go == tries && l != null && !l.isEmpty() && !l.get(0).trim().isEmpty()) { if (!local) lost = 0; if (!part.equals(l.get(0))) JarvisService.note("so far " + (local ? "near" : lang.substring(0, 2)) + ": " + l.get(0)); part = l.get(0); } }
+        public void onResults(Bundle r) { trace("results " + r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)); if (go != tries) return; add(r); over1(); } public void onSegmentResults(Bundle r) { trace("segment " + r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)); if (go != tries) return; parts++; long had = seg; add(r); if (seg == had) blank = SystemClock.elapsedRealtime(); } public void onEndOfSegmentedSession() { trace("end of session"); if (go == tries) over1(); }
+        private void trace(String x) { if (trace) JarvisService.note("trace " + lang + (local ? " near " : " ") + x + ", " + go + " of " + tries + (dropped ? ", dropped" : "") + ", " + (SystemClock.elapsedRealtime() - born) + " ms"); }
+        public void onError(int e) { trace("error " + e); if (go == tries) failed(e); }
+        public void onPartialResults(Bundle r) { List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if (go == tries && l != null && !l.isEmpty() && !l.get(0).trim().isEmpty()) { if (!local) lost = 0; if (!part.equals(l.get(0))) JarvisService.note("so far " + (local ? "near" : lang.substring(0, 2)) + ": " + l.get(0)); part = l.get(0); wrote = SystemClock.elapsedRealtime(); } }
         public void onLanguageDetection(Bundle r) { detected = r.getString(SpeechRecognizer.DETECTED_LANGUAGE) + " " + r.getInt(SpeechRecognizer.LANGUAGE_DETECTION_CONFIDENCE_LEVEL); }
-        public void onReadyForSpeech(Bundle x) {} public void onBeginningOfSpeech() {} public void onRmsChanged(float x) {} public void onBufferReceived(byte[] x) {} public void onEndOfSpeech() {} public void onEvent(int a, Bundle x) {}
+        public void onReadyForSpeech(Bundle x) { trace("ready"); if (go == tries) up = SystemClock.elapsedRealtime(); } public void onBeginningOfSpeech() { trace("speech begins"); if (go == tries) begins++; } public void onRmsChanged(float x) {} public void onBufferReceived(byte[] x) {} public void onEndOfSpeech() { trace("speech ends"); if (go == tries) ends++; } public void onEvent(int a, Bundle x) {}
       });
       Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
           .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -46,7 +47,7 @@ final class Ear {
       if (hints != null) i.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, hints);
       if (others != null && Build.VERSION.SDK_INT >= 34) i.putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true).putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES, others)
           .putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_QUICK_RESPONSE).putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES, others);
-      sr.startListening(i);
+      sr.startListening(i); opened = SystemClock.elapsedRealtime();
       new Thread(() -> { try (OutputStream o = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
         short[] x; for (int n = 0; !dropped && !enough && go == tries && (x = sound.get(n)) != null; n++) write(o, x); if (!dropped) write(o, new short[RATE]);
       } catch (IOException | InterruptedException e) { /* the recogniser stopped reading early */ } }, "ear").start();
@@ -62,7 +63,11 @@ final class Ear {
   private void over1() { at = SystemClock.elapsedRealtime(); done.countDown(); }
   boolean over() { return done.getCount() == 0; }
   /** Has it written down everything since then? With silence behind the words it does that without an end. */
-  boolean sure(long since) { return over() || since > 0 && seg > since && part.isEmpty(); }
+  boolean sure(long since) { return over() || since > 0 && seg > since && part.isEmpty() || blank(since); }
+  /** Has it heard everything since then and understood no more words? Google's recogniser says that with an empty result, and only closes three seconds later. */
+  boolean blank(long since) { long b = blank; return since > 0 && b > since && b >= seg && b >= wrote && (parts >= ends && ends >= begins || SystemClock.elapsedRealtime() - b > 350); }
+  /** It understood nothing: its place is free for another language. */
+  void give() { gave = true; error = SpeechRecognizer.ERROR_NO_MATCH; drop(); }
   /** No more sound for this one: it finishes and makes room for the next language. */
   void finish() { enough = true; }
   /** The words so far. */
@@ -74,6 +79,12 @@ final class Ear {
       if (segs.size() == 1) return new ArrayList<>(segs.get(0)); StringBuilder b = new StringBuilder(); for (List<String> l : segs) b.append(l.get(0)).append(' ');
       return b.length() > 0 ? new ArrayList<>(Collections.singletonList(b.toString().trim())) : part.isEmpty() ? new ArrayList<>() : new ArrayList<>(Collections.singletonList(part));
     }
+  }
+  private static final Map<Boolean, SpeechRecognizer> held = new HashMap<>(); // only on the main thread
+  /** Keeps the way to the recognisers open. Otherwise the phone closes it after every phrase, and the next one has to wait until it is open again. */
+  static void hold(Context c, boolean local, boolean on) {
+    if (Build.VERSION.SDK_INT < 33) return; MAIN.post(() -> { SpeechRecognizer h = held.get(local); if (on == (h != null)) return; if (!on) { held.remove(local); try { h.destroy(); } catch (RuntimeException e) { /* already gone */ } return; }
+      try { h = local ? SpeechRecognizer.createOnDeviceSpeechRecognizer(c) : SpeechRecognizer.createSpeechRecognizer(c); held.put(local, h); long t0 = SystemClock.elapsedRealtime(); h.checkRecognitionSupport(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"), Runnable::run, new RecognitionSupportCallback() { @Override public void onSupportResult(RecognitionSupport r) { JarvisService.note("holds " + (local ? "near" : "google") + " open, " + (SystemClock.elapsedRealtime() - t0) + " ms"); } @Override public void onError(int e) { JarvisService.note("holds " + (local ? "near" : "google") + ", error " + e + ", " + (SystemClock.elapsedRealtime() - t0) + " ms"); } }); } catch (RuntimeException e) { JarvisService.note("can't hold: " + e); } });
   }
   private static volatile long lost; // when Google was last out of reach
   /** No internet a moment ago, and nothing has come from Google since. */

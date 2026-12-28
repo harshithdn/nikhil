@@ -56,23 +56,32 @@ final class Brain {
     try { return new JSONObject().put("say", s.trim()); } catch (JSONException e) { return new JSONObject(); }
   }
 
+  private static final Map<String, Places> places = new java.util.concurrent.ConcurrentHashMap<>(); // looked up before
+  /** Where a place is. Nikhil's own list first, then the free place search, with Indian places in front. Null when nobody knows it. */
+  static Places place(String said) throws IOException {
+    Places p = Places.find(said); if (p != null) return p; String k = Places.clean(said), l = Tongue.of(k); if (k.isEmpty()) return null; p = places.get(k); if (p != null) return p;
+    for (String[] go : l.equals("en") ? new String[][]{{k, "en"}} : new String[][]{{k, l}, {Tongue.latin(k), "en"}}) try {
+      JSONArray g = new JSONObject(http("https://geocoding-api.open-meteo.com/v1/search?count=10&language=" + go[1] + "&name=" + URLEncoder.encode(go[0], "UTF-8"), (byte[]) null, 8000)).optJSONArray("results"); if (g == null) continue; JSONObject best = null; double most = -1;
+      for (int i = 0; i < g.length(); i++) { JSONObject x = g.getJSONObject(i); double same = Commands.like(x.optString("name").toLowerCase(Locale.ROOT), go[0].toLowerCase(Locale.ROOT)), w = (x.optDouble("population", 0) + 500) * (x.optString("country_code").equals("IN") ? 20 : 1) * (same > .95 ? 1 : same > .8 ? .05 : .0005); if (w > most) { most = w; best = x; } }
+      if (best != null) { p = new Places(l.equals("en") ? best.getString("name") : k, best.getDouble("latitude"), best.getDouble("longitude")); places.put(k, p); return p; }
+    } catch (JSONException e) { throw new IOException("weather"); } return null;
+  }
   /** The chance of rain in percent today and tomorrow, and 1 when it rains right now. */
   static int[] rain(String city) throws IOException {
     try {
-      JSONArray g = new JSONObject(http("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city, "UTF-8"), (byte[]) null, 8000)).optJSONArray("results"); if (g == null) throw new Off("I can't find a place called " + city + "."); JSONObject p = g.getJSONObject(0);
-      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=weather_code&daily=precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.getDouble("latitude") + "&longitude=" + p.getDouble("longitude"), (byte[]) null, 8000)); JSONArray d = w.getJSONObject("daily").getJSONArray("precipitation_probability_max"); int c = w.getJSONObject("current").getInt("weather_code");
+      Places p = place(city); if (p == null) throw new Off("I can't find a place called " + city + ".");
+      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=weather_code&daily=precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.lat + "&longitude=" + p.lon, (byte[]) null, 8000)); JSONArray d = w.getJSONObject("daily").getJSONArray("precipitation_probability_max"); int c = w.getJSONObject("current").getInt("weather_code");
       return new int[]{d.optInt(0), d.optInt(1), c > 50 && c < 68 || c > 79 && c < 83 || c > 94 ? 1 : 0};
     } catch (JSONException e) { throw new IOException("weather"); }
   }
   /** Live weather from Open-Meteo. Only the city name is sent. */
   static String weather(String city) throws IOException {
     try {
-      JSONArray g = new JSONObject(http("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city, "UTF-8"), (byte[]) null, 8000)).optJSONArray("results");
-      if (g == null) return "I can't find a place called " + city + "."; JSONObject p = g.getJSONObject(0);
-      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.getDouble("latitude") + "&longitude=" + p.getDouble("longitude"), (byte[]) null, 8000));
+      Places p = place(city); if (p == null) return "I can't find a place called " + city + ".";
+      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.lat + "&longitude=" + p.lon, (byte[]) null, 8000));
       JSONObject n = w.getJSONObject("current"), d = w.getJSONObject("daily"); int c = n.getInt("weather_code");
       String sky = c == 0 ? "clear" : c < 4 ? "partly cloudy" : c < 50 ? "foggy" : c < 70 || c >= 80 && c < 85 ? "rainy" : c < 80 || c < 95 ? "snowy" : "stormy";
-      return "In " + p.getString("name") + " it's " + Math.round(n.getDouble("temperature_2m")) + " degrees and " + sky + ". Tomorrow, " + Math.round(d.getJSONArray("temperature_2m_min").getDouble(1)) + " to " + Math.round(d.getJSONArray("temperature_2m_max").getDouble(1))
+      return "In " + p.name + " it's " + Math.round(n.getDouble("temperature_2m")) + " degrees and " + sky + ". Tomorrow, " + Math.round(d.getJSONArray("temperature_2m_min").getDouble(1)) + " to " + Math.round(d.getJSONArray("temperature_2m_max").getDouble(1))
           + " degrees with a " + d.getJSONArray("precipitation_probability_max").optInt(1) + " percent chance of rain.";
     } catch (JSONException e) { throw new IOException("weather"); }
   }

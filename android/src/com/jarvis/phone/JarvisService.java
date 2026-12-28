@@ -96,7 +96,7 @@ public class JarvisService extends Service {
     return START_NOT_STICKY;
   }
   @Override public void onDestroy() {
-    stop = true; running = false; awake = false; hush(false); me = null; Widget.renew(this); Tile.renew(this); cancel(); hand.shutdownNow(); if (worker != null) worker.interrupt(); loader.shutdownNow(); for (TextToSpeech e : engines.values()) e.shutdown(); if (eq != null) eq.release(); if (wake != null && wake.isHeld()) wake.release();
+    Ear.hold(this, false, false); stop = true; running = false; awake = false; hush(false); me = null; Widget.renew(this); Tile.renew(this); cancel(); hand.shutdownNow(); if (worker != null) worker.interrupt(); loader.shutdownNow(); for (TextToSpeech e : engines.values()) e.shutdown(); if (eq != null) eq.release(); if (wake != null && wake.isHeld()) wake.release();
     super.onDestroy();
   }
 
@@ -112,9 +112,9 @@ public class JarvisService extends Service {
       open.add("Nikhil"); open.addAll(Apps.all(this).keySet()); hints.addAll(open); exactly.clear();
       if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) for (String n : Apps.contacts(this).keySet()) if (hints.size() < 400) hints.add(n);
       hand.submit(() -> Brain.start(this)); if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(mic.getAudioSessionId()); note("echo canceller " + (echo != null)); mic.startRecording(); if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IOException("microphone did not start");
-      languages(); buds = new Buds(this, mic); me = this; loader.execute(() -> tell(Tongue.say(tongue, "Nikhil is ready."))); // it listens already while it says so
+      Ear.hold(this, false, true); languages(); buds = new Buds(this, mic); me = this; loader.execute(() -> tell(Tongue.say(tongue, "Nikhil is ready."))); // it listens already while it says so
       int slips = 0; long slipped = 0; while (!stop) try {
-        if (teach > 0) { lesson(); continue; } if (jobs()) { File r = new File(getExternalFilesDir(null), "read.txt"); if (r.exists()) { reading(r); continue; } File f = new File(getExternalFilesDir(null), "probe.txt"); String one = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8").trim(); if (one.startsWith("type|")) { f.delete(); typed.offer(one.substring(5)); continue; } short[] air = new short[RATE * 6]; mic.read(air, 0, air.length); try { Probe.run(this, tts, speaking, f, air); } finally { f.delete(); } continue; }
+        if (teach > 0) { lesson(); continue; } if (jobs()) { File r = new File(getExternalFilesDir(null), "read.txt"); if (r.exists()) { reading(r); continue; } File f = new File(getExternalFilesDir(null), "probe.txt"); String one = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8").trim(); if (one.startsWith("type|")) { f.delete(); typed.offer(one.substring(5)); continue; } if (one.startsWith("trace|")) { f.delete(); Ear.trace = one.endsWith("1"); note("trace " + Ear.trace); continue; } if (one.startsWith("unset|")) { f.delete(); Brain.prefs(this).edit().remove(one.substring(6)).apply(); note("unset " + one.substring(6)); continue; } short[] air = new short[RATE * 6]; mic.read(air, 0, air.length); try { Probe.run(this, tts, speaking, f, air); } finally { f.delete(); } continue; }
         if (!busy()) { status = awake ? "I'm listening" : "Say \"Nikhil\""; mode = awake ? 2 : 1; }
         justWoke = false; String t = listen(); if (stop) break; if (t == null) continue;
         hear(t);
@@ -647,7 +647,7 @@ public class JarvisService extends Service {
   }
   /** Ask the user something and wait for the next phrase. */
   Tongue.Said answer(String q) throws InterruptedException { heard = Tongue.say(tongue, q); BlockingQueue<Tongue.Said> b = new LinkedBlockingQueue<>(); say(q); asking = b; mode = 2; status = "Waiting for your answer"; try { return b.poll(12, TimeUnit.SECONDS); } finally { asking = null; mode = 3; } }
-  String words(String q) throws InterruptedException { Tongue.Said s = answer(q); return s == null || s.text.isEmpty() ? null : s.text; }
+  String words(String q) throws InterruptedException { Tongue.Said s = answer(q); if (s == null || s.text.isEmpty()) return null; String[] c = s.steps != null && s.steps.size() == 1 ? s.steps.get(0) : null; return c != null && (c[0].equals("stop") || c[0].equals("talk") && c[1].equals("nothing")) ? null : s.text; } // "never mind" is not an answer
   /** Only a clear yes counts, in any of the four languages. An unclear answer is asked for once more. */
   boolean confirm(String q) throws InterruptedException {
     for (int go = 0; go < 2; go++) { Tongue.Said y = answer(q + " Yes or no?"); if (y == null) return false; boolean yes = false, no = false; for (String l : langs()) if (y.all.containsKey(l)) { int k = Tongue.yes(l, y.all.get(l)); yes |= k > 0; no |= k < 0; } int r = yes == no ? 0 : yes ? 1 : -1; note("answer: " + y.all + " = " + r); if (r != 0) return r > 0; } return false;
@@ -694,7 +694,9 @@ public class JarvisService extends Service {
     for (int n = Math.min(4, w.length - 1); n > 0; n--) { String head = String.join(" ", Arrays.copyOf(w, n)); String hit = Commands.best(head, all, 0.93); if (hit == null && !Tongue.of(head).equals("en")) hit = Tongue.match(head, all); if (hit != null) return new String[]{head, String.join(" ", Arrays.copyOfRange(w, n, w.length)).replaceFirst("(?i)^(?:that|saying|to say) ", "")}; } return new String[]{who, text};
   }
   /** The place you named, else your own city. It asks for that once. Null when you don't say it. */
-  String city(String given) throws InterruptedException { if (!given.isEmpty()) return given; String c = Brain.prefs(this).getString("city", ""); if (c.isEmpty()) { c = words("Which city are you in?"); if (c == null) return null; Brain.prefs(this).edit().putString("city", c).apply(); } return c; }
+  String city(String given) throws Exception {
+    if (!given.isEmpty()) return given; String c = Brain.prefs(this).getString("city", ""); for (int go = 0; c.isEmpty() && go < 2; go++) { String x = words(go == 0 ? "Which city are you in?" : "I can't find that place. Which city are you in?"); if (x == null) return null; Places p = Brain.place(x); if (p != null) Brain.prefs(this).edit().putString("city", c = p.name).apply(); } return c.isEmpty() ? null : c;
+  }
   /** The contact you mean, by name. */
   String person(String heard) throws Exception {
     if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) throw new Sorry("Please allow contacts for Nikhil in Settings.");
