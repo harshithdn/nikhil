@@ -3,6 +3,7 @@ import android.accessibilityservice.*;
 import android.content.Intent;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
+import android.hardware.HardwareBuffer;
 import android.os.*;
 import android.text.TextUtils;
 import android.view.*;
@@ -70,14 +71,39 @@ public class Hands extends AccessibilityService {
     Rect q = new Rect(); n.getBoundsInScreen(q); boolean edit = n.isEditable(), press = presses(n), huge = (long) q.width() * q.height() > (long) W * H * 55 / 100; String l = n.isPassword() ? "password box, only the user fills this" : tidy(label(n));
     if (edit && !n.isPassword()) { String h = n.getHintText() == null ? "" : tidy(n.getHintText().toString()); l = h.isEmpty() || h.equals(l) ? l.isEmpty() ? "empty" : l : l.isEmpty() ? "empty, for: " + h : l + " (for: " + h + ")"; }
     else if (press && l.isEmpty() && !huge) { StringBuilder w = new StringBuilder(); words(n, w, 0); l = tidy(w.toString()); if (l.isEmpty()) l = !id(n).isEmpty() ? id(n).replace('_', ' ') : q.width() > dp(12) && q.height() > dp(12) ? NAMELESS : ""; }
+    if (l.isEmpty() && n.getRangeInfo() != null && n.getClassName() != null && n.getClassName().toString().contains("SeekBar")) l = id(n).isEmpty() ? "slider" : id(n).replace('_', ' ');
     if (!l.isEmpty() && !q.isEmpty() && (press || !told.contains(l)) && seen.add(l + q.centerX() / 30 + "," + q.centerY() / 30)) {
-      b.append(out.size()).append(": ").append(edit ? n.isFocused() ? "[text box with the cursor] " : "[text box] " : press ? "[button] " : "").append(l).append(" @").append(Math.max(0, Math.min(100, q.centerX() * 100 / W))).append(',').append(Math.max(0, Math.min(100, q.centerY() * 100 / H)))
+      b.append(out.size()).append(": ").append(n.getRangeInfo() != null && n.getClassName() != null && n.getClassName().toString().contains("SeekBar") ? "[slider at " + Math.round(100 * (n.getRangeInfo().getCurrent() - n.getRangeInfo().getMin()) / Math.max(.001f, n.getRangeInfo().getMax() - n.getRangeInfo().getMin())) + "%] " : edit ? n.isFocused() ? "[text box with the cursor] " : "[text box] " : press ? "[button] " : "").append(l).append(" @").append(Math.max(0, Math.min(100, q.centerX() * 100 / W))).append(',').append(Math.max(0, Math.min(100, q.centerY() * 100 / H)))
           .append(n.isCheckable() ? n.isChecked() ? " (on)" : " (off)" : n.isSelected() ? " (selected)" : "").append(n.isEnabled() ? "" : " (greyed out)").append("\n"); out.add(new Item(n, l, q)); if (press) told = told + "\n" + l; }
     for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), out, b, seen, left, depth + 1, told);
   }
   static final String NAMELESS = "icon without a name";
   /** The words inside a button that has no name of its own. */
   private static void words(AccessibilityNodeInfo n, StringBuilder w, int depth) { for (int i = 0; i < n.getChildCount() && w.length() < 120 && depth < 12; i++) { AccessibilityNodeInfo c = n.getChild(i); if (c == null || !c.isVisibleToUser() || presses(c)) continue; String l = tidy(label(c)); if (!l.isEmpty() && w.indexOf(l) < 0) w.append(w.length() > 0 ? ", " : "").append(l); words(c, w, depth + 1); } }
+  /** What lies at this place, the smallest thing first. */
+  static String under(List<Item> l, int x, int y) { Item f = null; for (Item i : l) if (i.box.contains(x, y) && (f == null || (long) i.box.width() * i.box.height() <= (long) f.box.width() * f.box.height())) f = i; return f == null || f.name.equals(NAMELESS) ? "" : f.name; }
+  /** Moves a slider such as brightness to this many percent. */
+  boolean slide(AccessibilityNodeInfo n, int percent) {
+    AccessibilityNodeInfo.RangeInfo r = n.getRangeInfo(); percent = Math.max(0, Math.min(100, percent)); if (r != null) { Bundle b = new Bundle(); b.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, r.getMin() + (r.getMax() - r.getMin()) * percent / 100f); if (n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(), b)) return true; }
+    Rect q = new Rect(); n.getBoundsInScreen(q); return !q.isEmpty() && root() != null && touch(q.left + q.width() * Math.max(2, Math.min(98, percent)) / 100f, q.centerY(), q.left + q.width() * Math.max(2, Math.min(98, percent)) / 100f, q.centerY(), 60, 1);
+  }
+  /** Are these words on the screen, for example the name of a song? */
+  boolean shows(String what) { String[] w = Tongue.rough(what).split(" "); StringBuilder b = new StringBuilder(" "); for (AccessibilityNodeInfo n : all()) if (n.isVisibleToUser() && !n.isEditable()) b.append(Tongue.rough(label(n))).append(' '); int hit = 0; for (String x : w) if (b.indexOf(" " + x) >= 0) hit++; return w.length > 0 && hit * 3 >= w.length * 2; }
+  AccessibilityNodeInfo sendButton() { int H = getResources().getDisplayMetrics().heightPixels; for (AccessibilityNodeInfo n : all()) { Rect b = new Rect(); n.getBoundsInScreen(b); if (n.isVisibleToUser() && n.isEnabled() && n.isClickable() && b.centerY() > H * .4 && (label(n) + " " + id(n).replace('_', ' ')).toLowerCase(Locale.ROOT).matches(".*\\bsend\\b.*") && !label(n).toLowerCase(Locale.ROOT).matches(".*(money|payment|location).*")) return n; } return null; }
+  /** A small picture of the screen for Claude, for things that have no name. Never in payment or banking apps, in chats, mail and messages, or next to a password box. Codes and card numbers are painted over. */
+  byte[] picture() {
+    AccessibilityNodeInfo r = root(); if (r == null || chat()) return null; List<Rect> hide = new ArrayList<>(); int H = getResources().getDisplayMetrics().heightPixels;
+    for (AccessibilityWindowInfo w : getWindows()) { Rect b = new Rect(); w.getBoundsInScreen(b); AccessibilityNodeInfo x = w.getRoot(); String p = x == null || x.getPackageName() == null ? "" : x.getPackageName().toString(); // a second app in split screen counts too, and messages that pop up are painted over
+      if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && !p.isEmpty() && (p.matches(PRIVATE) || Commands.MONEY.matcher(Apps.describe(this, p)).find())) return null; if (w.getType() == AccessibilityWindowInfo.TYPE_SYSTEM && b.top < H / 4 && b.height() < H / 2) hide.add(b); }
+    for (AccessibilityNodeInfo n : all()) if (n.isVisibleToUser()) { if (n.isPassword()) return null; if (tidy(label(n)).contains("hidden]")) { Rect b = new Rect(); n.getBoundsInScreen(b); hide.add(b); } }
+    CountDownLatch done = new CountDownLatch(1); byte[][] out = new byte[1][]; try {
+      takeScreenshot(Display.DEFAULT_DISPLAY, eyes, new TakeScreenshotCallback() {
+        @Override public void onSuccess(ScreenshotResult s) { try (HardwareBuffer h = s.getHardwareBuffer()) {
+          Bitmap hard = Bitmap.wrapHardwareBuffer(h, s.getColorSpace()), soft = hard.copy(Bitmap.Config.ARGB_8888, true); Canvas c = new Canvas(soft); Paint p = new Paint(); for (Rect b : hide) c.drawRect(b, p); int w = 560; Bitmap small = Bitmap.createScaledBitmap(soft, w, soft.getHeight() * w / soft.getWidth(), true);
+          java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); small.compress(Bitmap.CompressFormat.JPEG, 62, o); out[0] = o.toByteArray(); hard.recycle(); soft.recycle(); small.recycle(); } catch (RuntimeException e) { /* no picture then */ } finally { done.countDown(); } }
+        @Override public void onFailure(int e) { JarvisService.note("picture error " + e); done.countDown(); } }); done.await(3, TimeUnit.SECONDS);
+    } catch (InterruptedException e) { Thread.currentThread().interrupt(); } catch (RuntimeException e) { JarvisService.note("picture " + e); } return front().equals(String.valueOf(r.getPackageName())) ? out[0] : null;
+  }
   boolean keyboard() { for (AccessibilityWindowInfo w : getWindows()) if (w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) return true; return false; }
   /** ViTune's small player has pictures without names. Play is the second from the right. */
   boolean playButton() { List<Item> l = new ArrayList<>(), p = new ArrayList<>(); list(l); int H = getResources().getDisplayMetrics().heightPixels; for (Item i : l) if (i.name.equals(NAMELESS) && i.box.centerY() > H * .8 && i.box.width() < dp(70)) p.add(i); p.sort((a, b) -> a.box.left - b.box.left); return p.size() > 1 && click(p.get(p.size() - 2).n); }
@@ -90,7 +116,8 @@ public class Hands extends AccessibilityService {
       if (c != null) { if (a > EditorInfo.IME_ACTION_NONE) c.performEditorAction(a); else { c.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)); c.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER)); } return true; } }
     return f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
   }
-  boolean chat() { AccessibilityNodeInfo r = root(); return r == null || r.getPackageName().toString().matches(".*(whatsapp|telegram|instagram|discord|snapchat|messaging|facebook|orca|signal|twitter|linkedin|gm|mail).*"); }
+  private static final String PRIVATE = ".*(whatsapp|telegram|instagram|discord|snapchat|messaging|facebook|orca|signal|twitter|linkedin|gm|mail).*";
+  boolean chat() { AccessibilityNodeInfo r = root(); return r == null || r.getPackageName().toString().matches(PRIVATE); }
 
   private AccessibilityNodeInfo top() {
     AccessibilityNodeInfo r = getRootInActiveWindow(); if (r != null && r.getPackageName() != null) return r;
@@ -132,7 +159,7 @@ public class Hands extends AccessibilityService {
   /** A real touch, for apps that ignore the polite way. Also used for long and double presses. */
   boolean press(Rect b, int ms, int times) { return !b.isEmpty() && root() != null && touch(b.centerX(), b.centerY(), b.centerX(), b.centerY(), ms, times); }
   boolean hold(AccessibilityNodeInfo n, Rect b) { for (AccessibilityNodeInfo x = n; x != null; x = x.getParent()) if (x.isLongClickable()) { if (x.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) return true; break; } return press(b, 750, 1); }
-  private boolean touch(float x, float y, float x2, float y2, int ms, int times) {
+  boolean touch(float x, float y, float x2, float y2, int ms, int times) {
     int[] at = new int[2]; boolean under = false; if (strip != null) { strip.getLocationOnScreen(at); under = strip.getVisibility() == View.VISIBLE && x >= at[0] && x <= at[0] + strip.getWidth() && y >= at[1] && y <= at[1] + strip.getHeight(); }
     CountDownLatch done = new CountDownLatch(1); boolean[] ok = {false}; GestureDescription.Builder g = new GestureDescription.Builder(); for (int i = 0; i < times; i++) { Path p = new Path(); p.moveTo(x, y); if (x != x2 || y != y2) p.lineTo(x2, y2); g.addStroke(new GestureDescription.StrokeDescription(p, i * (ms + 90L), ms)); }
     try {

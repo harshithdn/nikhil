@@ -1,0 +1,53 @@
+package com.jarvis.phone;
+import android.os.*;
+import android.speech.tts.*;
+import java.io.*;
+import java.nio.*;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.*;
+import org.vosk.Recognizer;
+
+/** Test aid, only in test mode over USB. Makes recordings with the phone's own Indian voices, silently, and measures what Nikhil hears in them.
+ *  One job per line in probe.txt: clip|name|language|voice number|words, then wake|name (is its name caught?) or hear|name (which words and language?). */
+final class Probe {
+  static void run(JarvisService s, TextToSpeech tts, Map<String, CountDownLatch> speaking, File jobs) throws Exception {
+    File dir = jobs.getParentFile(); for (String line : Files.readAllLines(jobs.toPath())) { String[] p = line.split("\\|"); if (p[0].equals("voices")) { voices(tts); continue; } if (p[0].equals("speed")) { speed(s, tts, speaking); continue; } if (p.length < 2) continue; File f = new File(dir, "clip-" + p[1] + ".pcm");
+      try { if (p[0].equals("clip")) clip(s, tts, speaking, f, p); else if (f.exists() && p[0].equals("wake")) wake(s, p[1], read(f)); else if (f.exists() && p[0].equals("hear")) hear(s, p[1], read(f)); } catch (IOException | RuntimeException e) { JarvisService.note("probe " + line + " failed: " + e); } }
+    JarvisService.voice(tts, "en"); JarvisService.note("probe finished");
+  }
+  /** How long does each voice take to start: again and again, after a change, and with an engine of its own? */
+  private static void speed(JarvisService s, TextToSpeech tts, Map<String, CountDownLatch> speaking) throws Exception {
+    CountDownLatch up = new CountDownLatch(1); TextToSpeech two = new TextToSpeech(s, k -> up.countDown()); up.await(8, TimeUnit.SECONDS); CountDownLatch[] d = {null}; two.setOnUtteranceProgressListener(new UtteranceProgressListener() { public void onStart(String x) {} public void onDone(String x) { d[0].countDown(); } public void onError(String x) { d[0].countDown(); } });
+    for (String job : "1 en-in-x-end-local,1 en-in-x-end-local,1 en-in-x-ene-local,1 en-IN-language,1 en-IN-language,1 hi-in-x-hia-local,1 en-in-x-end-local,1 hi-in-x-hia-local,1 te-in-x-tee-local,1 kn-in-x-knc-local,2 hi-in-x-hia-local,1 en-in-x-end-local,2 hi-in-x-hia-local,1 en-in-x-end-local,2 hi-in-x-hia-local".split(",")) {
+      TextToSpeech e = job.startsWith("1") ? tts : two; Voice v = null; for (Voice x : tts.getVoices()) if (x.getName().equals(job.substring(2))) v = x; if (v == null) continue; long t0 = SystemClock.elapsedRealtime(); e.setVoice(v); d[0] = new CountDownLatch(1); if (e == tts) speaking.put("probe", d[0]);
+      e.synthesizeToFile(job.contains("hi-") ? "ठीक है" : job.contains("te-") ? "సరే" : job.contains("kn-") ? "ಸರಿ" : "okay then", new Bundle(), new File(s.getCacheDir(), "probe.wav"), "probe"); boolean ok = d[0].await(12, TimeUnit.SECONDS); JarvisService.note("probe speed " + job + ": " + (ok ? SystemClock.elapsedRealtime() - t0 + " ms" : "no answer")); }
+    two.shutdown();
+  }
+  private static void voices(TextToSpeech tts) { for (String l : Tongue.ALL) { StringBuilder b = new StringBuilder(); for (Voice v : tts.getVoices()) if (v.getLocale().equals(Locale.forLanguageTag(l + "-IN"))) b.append(v.getName()).append(v.isNetworkConnectionRequired() ? " online" : v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) ? " not stored" : " STORED").append("; "); JarvisService.note("probe voices " + l + ": " + b); } }
+  private static void clip(JarvisService s, TextToSpeech tts, Map<String, CountDownLatch> speaking, File f, String[] p) throws Exception {
+    List<Voice> l = new ArrayList<>(); for (Voice v : tts.getVoices()) if (v.getLocale().equals(Locale.forLanguageTag(p[2] + "-IN"))) l.add(v); l.sort(Comparator.comparing(Voice::getName)); if (l.isEmpty()) return; tts.setVoice(l.get(Integer.parseInt(p[3]) % l.size()));
+    File w = new File(s.getCacheDir(), "probe.wav"); CountDownLatch d = new CountDownLatch(1); speaking.put("probe", d); tts.synthesizeToFile(p[4], new Bundle(), w, "probe"); boolean ok = d.await(12, TimeUnit.SECONDS); speaking.remove("probe"); if (!ok || w.length() < 100) { JarvisService.note("probe no sound for " + p[1]); return; }
+    short[] a = wav(w); w.delete(); ByteBuffer b = ByteBuffer.allocate(a.length * 2 + 24000).order(ByteOrder.LITTLE_ENDIAN); b.position(8000); for (short x : a) b.putShort((short) (x / 3)); Files.write(f.toPath(), b.array());
+  }
+  private static short[] read(File f) throws IOException { byte[] d = Files.readAllBytes(f.toPath()); short[] a = new short[d.length / 2]; ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(a); return a; }
+  /** At the speed of real speech: when does each detector notice the name? */
+  private static void wake(JarvisService s, String name, short[] a) throws Exception {
+    Recognizer r = s.names(); r.reset(); Ears e = new Ears(s, "en-IN", s.expected()); String quick = "", good = ""; int hits = 0; long t0 = SystemClock.elapsedRealtime(); int i = 0, n = 0; short[] none = new short[480];
+    for (; i < a.length + 16000 && (good.isEmpty() || i < a.length); i += 480) { short[] x = i < a.length ? Arrays.copyOfRange(a, i, Math.min(a.length, i + 480)) : none; e.put(x); r.acceptWaveForm(x, x.length); if (++n % 3 == 0 && quick.isEmpty()) { if (i > 28000 && !JarvisService.near(e.near.text())) hits = -9; hits = s.mine(JarvisService.partial(r.getPartialResult())) ? hits + 1 : 0; if (hits == 2) quick = "yes at " + i / 16; }
+      if (good.isEmpty() && Tongue.wake(e.near.text()) > 0) good = "yes at " + (SystemClock.elapsedRealtime() - t0); long late = t0 + (i + 480) / 16 - SystemClock.elapsedRealtime(); if (late > 0) Thread.sleep(late); }
+    e.end(); e.near.ready(1500); JarvisService.note("probe wake " + name + ", " + a.length / 16 + " ms: quick " + (quick.isEmpty() ? "NO" : quick) + ", good " + (good.isEmpty() ? "NO" : good) + " " + e.near.heard()); e.drop(); Thread.sleep(120);
+  }
+  private static void hear(JarvisService s, String name, short[] a) throws Exception {
+    Ears e = new Ears(s, "en-IN", s.expected()); long t0 = SystemClock.elapsedRealtime(); for (int i = 0; i < a.length; i += 480) { e.put(Arrays.copyOfRange(a, i, Math.min(a.length, i + 480))); if (i == 4800) s.widen(e); long late = t0 + (i + 480) / 16 - SystemClock.elapsedRealtime(); if (late > 0) Thread.sleep(late); }
+    long t1 = SystemClock.elapsedRealtime(); Map<String, List<String>> m = e.finish(2600, (a.length - 12000) / 16000.0, x -> Tongue.choose(x, "en", s.open).steps != null); long ms = SystemClock.elapsedRealtime() - t1; Tongue.Said q = Tongue.choose(m, "en", s.open); String times = e.times(t1); e.drop();
+    JarvisService.note("probe hear " + name + ": " + ms + " ms after the end, " + q.lang + (q.sure ? " sure" : " unsure") + (q.steps == null ? "" : ", command " + String.join("|", q.steps.get(0))) + ", all " + q.all + "; " + times); Thread.sleep(150);
+  }
+  /** A sound file from the phone's own voice, as 16 kHz mono. */
+  private static short[] wav(File f) throws IOException {
+    ByteBuffer b = ByteBuffer.wrap(Files.readAllBytes(f.toPath())).order(ByteOrder.LITTLE_ENDIAN); int rate = 24000, at = 12, from = 44, len = b.capacity() - 44;
+    while (at + 8 <= b.capacity()) { int id = b.getInt(at), n = b.getInt(at + 4); if (id == 0x20746d66) rate = b.getInt(at + 12); if (id == 0x61746164) { from = at + 8; len = n <= 0 || n > b.capacity() - from ? b.capacity() - from : n; break; } at += 8 + n; }
+    short[] a = new short[len / 2]; b.position(from); b.slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(a); short[] o = new short[(int) ((long) a.length * 16000 / rate)];
+    for (int i = 0; i < o.length; i++) { double q = (double) i * rate / 16000; int j = (int) q; double w = q - j; o[i] = (short) (a[j] * (1 - w) + (j + 1 < a.length ? a[j + 1] : a[j]) * w); } return o;
+  }
+}

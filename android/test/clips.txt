@@ -1,0 +1,41 @@
+clip|back|en|1|go back
+clip|bright|en|1|set the brightness to fifty percent
+clip|en-scroll|en|1|scroll down
+clip|en-shorts|en|2|open shorts
+clip|hi-first|hi|0|पहला वीडियो चलाओ
+clip|hi-free|hi|1|कल दिल्ली में बारिश होगी क्या
+clip|hi-open|hi|0|यूट्यूब खोलो
+clip|hi-time|hi|1|टाइम क्या हुआ है
+clip|hi-vol|hi|0|आवाज़ कम करो
+clip|kn-down|kn|0|ವಾಲ್ಯೂಮ್ ಕಡಿಮೆ ಮಾಡು
+clip|kn-free|kn|1|ನಾಳೆ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮಳೆ ಬರುತ್ತಾ
+clip|kn-open|kn|0|ಯೂಟ್ಯೂಬ್ ಓಪನ್ ಮಾಡು
+clip|kn-time|kn|1|ಟೈಮ್ ಎಷ್ಟು ಆಯ್ತು
+clip|kn-torch|kn|0|ಟಾರ್ಚ್ ಆನ್ ಮಾಡು
+clip|n-en1|en|0|Nikhil
+clip|n-en2|en|1|Nikhil
+clip|n-en3|en|2|Nikhil
+clip|n-en4|en|3|Hey Nikhil
+clip|n-hi|hi|0|निखिल
+clip|n-kn|kn|0|ನಿಖಿಲ್
+clip|n-open|en|1|Nikhil, open YouTube
+clip|n-song|en|1|Nikhil, play Tum Hi Ho
+clip|n-te|te|0|నిఖిల్
+clip|nextsong|en|1|next song
+clip|playmusic|en|1|play music
+clip|search|en|1|search for cooking videos
+clip|song|en|1|play Kesariya
+clip|stopmusic|en|1|stop the music
+clip|stop|en|1|stop
+clip|te-first|te|0|మొదటి వీడియో ప్లే చెయ్యి
+clip|te-free|te|1|రేపు హైదరాబాద్‌లో వర్షం పడుతుందా
+clip|te-open|te|0|యూట్యూబ్ ఓపెన్ చెయ్యి
+clip|te-screen|te|0|నా స్క్రీన్ మీద ఏముంది
+clip|te-song|te|0|కేసరియా పాట పెట్టు
+clip|te-time|te|1|టైమ్ ఎంత అయింది
+clip|te-vol|te|0|సౌండ్ పెంచు
+clip|what|en|2|what is on my screen
+clip|x-en|en|2|I think we should go home now
+clip|x-hi|hi|0|आज खाना क्या बना है
+clip|x-kn|kn|0|ನೀನು ಏನು ಮಾಡುತ್ತಿದ್ದೀಯಾ
+clip|x-te|te|0|నువ్వు ఏం చేస్తున్నావు

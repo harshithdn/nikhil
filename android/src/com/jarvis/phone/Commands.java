@@ -4,7 +4,6 @@ import java.util.regex.*;
 
 /** Turns heard words into one command from a fixed list. Plain Java, so it can be tested on the PC. */
 final class Commands {
-  static final Pattern WAKE = Pattern.compile("^(?:(?:hey|ok|okay|hi|the|a)\\s+)?(?:nikhil|nikhal|nikal|nikkil|nikhul|nikhel|nikil|nickel|nikhils|nick hill|nicole)\\b\\s*");
   static final Pattern RISKY = Pattern.compile("\\b(send|pay|buy|order|purchase|checkout|call|delete|remove|post|publish|share|transfer|submit|confirm|install|uninstall|allow|accept|agree|log ?out|sign ?out|reset|erase)\\b", Pattern.CASE_INSENSITIVE);
   static final Pattern MONEY = Pattern.compile("bank|paytm|phonepe|paisa|passbook|wallet|\\bpay\\b|\\bupi\\b|\\bbhim\\b", Pattern.CASE_INSENSITIVE);
 
@@ -18,6 +17,8 @@ final class Commands {
     if (t.matches("(what('s| is) (the|today's) date|what day is it|date)( today)?")) return c("date");
     if (t.matches("(what('s| is) )?(the |my )?battery( level| percentage)?|how much battery.*")) return c("battery");
     if (t.matches("stop|stop (listening|nikhil|now)|goodbye|good bye|go to sleep|that's all")) return c("stop");
+    if (t.matches("(?:change|switch) (?:your |the )?voice(?: again)?|(?:use |try |give me |i want )?(?:another|a different|a new|the next) voice")) return c("voice", "next");
+    if ((m = m("(?:(?:use|try|i want|give me|(?:change|switch)(?: your voice| the voice| it)? to|(?:speak|talk)(?: in| with| like)?) )?(?:a |an |the |your )?(?:(female|(?:woman|women|girl|lady)(?:'s|s)?)|(?:male|(?:man|men|boy)(?:'s|s)?))( voice)?", t)) != null && (m.group(2) != null || t.matches("(?:speak|talk) .*"))) return c("voice", m.group(1) != null ? "woman" : "man");
     if (t.matches("(go )?(to )?(the )?home( screen)?")) return c("home");
     if (t.matches("(go )?back")) return c("back");
     if (t.matches("(show )?(the )?recent(s| apps)")) return c("recents");
@@ -42,7 +43,8 @@ final class Commands {
     if (!t.matches(".*\\b(youtube|spotify|video|jio|movie|film|first|second|third|fourth|fifth|this|that|these|it|one|top)\\b.*") && !t.contains(" and ")) {
       if ((m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any )?(?:songs?|music) (?:by|of|from|called|named) (.+?)" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any |my )?(.+? (?:songs?|music|gaana|gaane))" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (.+?)" + tune, t)) != null) return c("play", m.group(1));
     }
-    if (t.equals("resume")) return c("media", "play");
+    Matcher last = m("(?!(?:is|are|was|why|what|when|how|who|which|where|can|could|do|does|did|keep|leave|not|don't)\\b)([\\p{L}\\p{M}\\d' ]{3,30}?) open(?: it| please| now)*", t); if (last != null && last.group(1).split(" ").length < 4) return c("open", last.group(1).replaceFirst("^(please|the|my) ", "")); // "youtube open", the Indian way
+    if (t.equals("resume")) return c("media", "play"); if (t.matches("(answer|pick up|attend|receive)( the| this)?( call| phone)|answer it")) return c("answer");
     if ((m = m("(play|pause|next|previous)( the)?( music| song| video| track)?", t)) != null) return c("media", m.group(1));
     if ((m = m("(?:turn |switch )?(on|off)?\\s?(?:the )?(?:torch|flashlight|flash light)\\s?(on|off)?", t)) != null) return c("torch", "off".equals(m.group(1)) || "off".equals(m.group(2)) ? "off" : "on");
     if ((m = m("(?:set )?(?:a )?timer (?:for )?(.+?) minutes?", t)) != null && number(m.group(1)) > 0) return c("timer", "" + number(m.group(1)));
@@ -67,6 +69,11 @@ final class Commands {
       if (c[0].equals("search") && !out.isEmpty() && out.get(out.size() - 1)[0].equals("open") && !out.get(out.size() - 1)[1].matches(".*(google|chrome|browser|internet).*")) return null; // means a search inside that app
       out.add(c); } return out;
   }
+  /** The song in "play kesariya". Null when it may mean a video, a game or something on the screen. */
+  static String song(String t) {
+    Matcher m = m("(?:please )?(?:play|put on) (?:me )?(?:the song )?(.+?)(?: (?:for me|now|please))*", t.toLowerCase(Locale.ROOT).trim());
+    return m == null || m.group(1).matches(".*\\b(youtube|spotify|video|videos|game|movie|film|trailer|episode|show|news|jio|netflix|hotstar|instagram|reel|reels|status|first|second|third|last|next|previous|this|that|it|one|top|on|in|and|then|with|cricket|chess|ludo)\\b.*") ? null : m.group(1);
+  }
   static boolean yes(String s) {
     s = s.toLowerCase(Locale.ROOT).trim();
     return s.matches("(yes|yeah|yep|sure|confirm|go ahead|do it|send it)\\b.*") && !s.matches(".*\\b(no|not|don't|stop|cancel|wait)\\b.*");
@@ -74,7 +81,7 @@ final class Commands {
 
   /** The name of a button, from "open the reels tab" or only "reels". */
   static String button(String t) {
-    String w = " " + t.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}0-9' ]", " ").replaceAll("\\s+", " ").trim() + " ";
+    String w = " " + t.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}0-9' ]", " ").replaceAll("\\s+", " ").trim() + " ";
     w = w.replaceAll("^ (?:(?:please|can you|could you|now|just|then|go|into|to|open|show|me|tap|press|click|hit|select|choose|the|my|on|in) )+", " ");
     return w.replaceAll("(?: (?:(?:ka|ki|ke) )?(?:button|tab|option|icon|page|section|chat|please|now|kholo|khol do|dikhao|dabao|pe jao|par jao))+ $", " ").trim();
   }
@@ -102,7 +109,7 @@ final class Commands {
     }
     return score >= min ? top : null;
   }
-  static String squash(String s) { return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}0-9]", ""); }
+  static String squash(String s) { return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}0-9]", ""); }
   static double like(String a, String b) {
     if (a.isEmpty() || b.isEmpty()) return 0;
     int[] p = new int[b.length() + 1];

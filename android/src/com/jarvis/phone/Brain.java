@@ -24,23 +24,28 @@ final class Brain {
     JarvisService.heard = ""; return up;
   }
 
-  static String http(String url, String body, int wait, String... headers) throws IOException {
+  private static volatile int known; private static volatile long tried;
+  /** Which helper runs in Termux: 2 also takes pictures and has a stronger Claude for hard jobs. */
+  static int version() { if (known == 0 && android.os.SystemClock.elapsedRealtime() - tried > 60000) { tried = android.os.SystemClock.elapsedRealtime(); try { known = Integer.parseInt(http("http://127.0.0.1:" + PORT + "/version", (byte[]) null, 3000).trim()); } catch (IOException | NumberFormatException e) { /* the older one has no version */ } } return Math.max(1, known); }
+  static String http(String url, String body, int wait, String... headers) throws IOException { return http(url, body == null ? null : body.getBytes(StandardCharsets.UTF_8), wait, headers); }
+  private static String http(String url, byte[] body, int wait, String... headers) throws IOException {
     HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection(); h.setConnectTimeout(4000); h.setReadTimeout(wait);
     for (int i = 0; i + 1 < headers.length; i += 2) h.setRequestProperty(headers[i], headers[i + 1]);
     try {
-      if (body != null) { h.setDoOutput(true); try (OutputStream o = h.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); } }
+      if (body != null) { h.setDoOutput(true); try (OutputStream o = h.getOutputStream()) { o.write(body); } }
       int code = h.getResponseCode(); try (InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream()) {
         String s = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8); if (code >= 400) throw new IOException(code + " " + s.substring(0, Math.min(200, s.length()))); return s; }
     } finally { h.disconnect(); }
   }
-  /** kind is "ask" (returns the JSON plan) or "web" (returns a spoken answer). */
-  static String ask(Context c, String kind, String prompt) throws IOException {
+  /** kind is "ask" or "deep" (return the JSON plan) or "web" (returns a spoken answer). A picture goes behind the words. */
+  static String ask(Context c, String kind, String prompt, byte[] picture) throws IOException {
     File f = new File(c.getExternalFilesDir(null), "link.txt"); via = "";
     if (!f.exists()) throw new Off("Claude isn't set up on this phone yet.");
     String t = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-    for (int go = 0; ; go++) try { String r = http("http://127.0.0.1:" + PORT + "/" + kind, prompt, 35000, "X-Nikhil", t); via = "Claude on this phone"; return r; }
+    byte[] words = prompt.getBytes(StandardCharsets.UTF_8), all = words; if (picture != null && version() > 1) { all = Arrays.copyOf(words, words.length + picture.length); System.arraycopy(picture, 0, all, words.length, picture.length); } String extra = String.valueOf(all.length - words.length);
+    for (int go = 0; ; go++) try { String r = http("http://127.0.0.1:" + PORT + "/" + kind, all, kind.equals("deep") ? 60000 : 35000, "X-Nikhil", t, "X-Picture", extra); via = "Claude on this phone"; return r; }
     catch (SocketTimeoutException e) { throw new Off("Claude is taking too long. Please ask me again."); }
-    catch (SocketException e) { if (go > 0 || !start(c)) throw new Off("Claude isn't running on your phone. Open Termux once, then ask me again."); }
+    catch (SocketException e) { known = 0; if (go > 0 || !start(c)) throw new Off("Claude isn't running on your phone. Open Termux once, then ask me again."); }
     catch (IOException e) { String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
       throw new Off(m.contains("log in") || m.contains("login") || m.contains("401") ? "Claude needs you to sign in again. Open Termux." : m.contains("limit") ? "Your Claude subscription has reached its limit for now." : "Claude didn't answer. Please ask me again."); }
   }
@@ -54,9 +59,9 @@ final class Brain {
   /** Live weather from Open-Meteo. Only the city name is sent. */
   static String weather(String city) throws IOException {
     try {
-      JSONArray g = new JSONObject(http("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city, "UTF-8"), null, 8000)).optJSONArray("results");
+      JSONArray g = new JSONObject(http("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city, "UTF-8"), (byte[]) null, 8000)).optJSONArray("results");
       if (g == null) return "I can't find a place called " + city + "."; JSONObject p = g.getJSONObject(0);
-      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.getDouble("latitude") + "&longitude=" + p.getDouble("longitude"), null, 8000));
+      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.getDouble("latitude") + "&longitude=" + p.getDouble("longitude"), (byte[]) null, 8000));
       JSONObject n = w.getJSONObject("current"), d = w.getJSONObject("daily"); int c = n.getInt("weather_code");
       String sky = c == 0 ? "clear" : c < 4 ? "partly cloudy" : c < 50 ? "foggy" : c < 70 || c >= 80 && c < 85 ? "rainy" : c < 80 || c < 95 ? "snowy" : "stormy";
       return "In " + p.getString("name") + " it's " + Math.round(n.getDouble("temperature_2m")) + " degrees and " + sky + ". Tomorrow, " + Math.round(d.getJSONArray("temperature_2m_min").getDouble(1)) + " to " + Math.round(d.getJSONArray("temperature_2m_max").getDouble(1))
