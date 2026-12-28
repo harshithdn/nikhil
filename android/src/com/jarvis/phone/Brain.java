@@ -56,6 +56,14 @@ final class Brain {
     try { return new JSONObject().put("say", s.trim()); } catch (JSONException e) { return new JSONObject(); }
   }
 
+  /** The chance of rain in percent today and tomorrow, and 1 when it rains right now. */
+  static int[] rain(String city) throws IOException {
+    try {
+      JSONArray g = new JSONObject(http("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city, "UTF-8"), (byte[]) null, 8000)).optJSONArray("results"); if (g == null) throw new Off("I can't find a place called " + city + "."); JSONObject p = g.getJSONObject(0);
+      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=weather_code&daily=precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.getDouble("latitude") + "&longitude=" + p.getDouble("longitude"), (byte[]) null, 8000)); JSONArray d = w.getJSONObject("daily").getJSONArray("precipitation_probability_max"); int c = w.getJSONObject("current").getInt("weather_code");
+      return new int[]{d.optInt(0), d.optInt(1), c > 50 && c < 68 || c > 79 && c < 83 || c > 94 ? 1 : 0};
+    } catch (JSONException e) { throw new IOException("weather"); }
+  }
   /** Live weather from Open-Meteo. Only the city name is sent. */
   static String weather(String city) throws IOException {
     try {

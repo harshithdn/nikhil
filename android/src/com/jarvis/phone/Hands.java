@@ -299,9 +299,43 @@ public class Hands extends AccessibilityService {
     if (n == null || left[0]-- <= 0 || depth > 70 || !n.isVisibleToUser() || n.isPassword() || n.isEditable()) return; int was = out.size(); for (int i = 0; i < n.getChildCount(); i++) read(n.getChild(i), out, left, depth + 1);
     if (out.size() == was || n.getText() != null && n.getText().length() > 0) { String x = mask(label(n)).trim(); if (x.length() > 1 && !out.contains(x)) { for (int i = was; i < out.size(); ) if (x.contains(out.get(i))) out.remove(i); else i++; out.add(was > out.size() ? out.size() : was, x); } }
   }
+  /** The first visible thing with a name like this. */
+  AccessibilityNodeInfo named(String re) { for (AccessibilityNodeInfo n : all()) if (n.isVisibleToUser() && n.isEnabled()) for (CharSequence x : new CharSequence[]{n.getContentDescription(), n.getText()}) if (x != null && x.length() < 90 && x.toString().trim().matches(re)) return n; return null; }
+  /** Presses "Skip ad" as soon as it can be pressed. */
+  boolean skip() throws InterruptedException {
+    for (int i = 0; i < 22; i++) { AccessibilityNodeInfo n = named("(?i)skip(?: ads?| video| intro| recap)?(?: [>›»])?"); if (n == null) n = byId("com.google.android.youtube:id/skip_ad_button"); if (n == null) n = byId("com.google.android.youtube:id/modern_skip_ad_button"); if (n != null && click(n)) return true; if (i == 3 && named("(?i)(?:sponsored|ad|advertisement|visit advertiser|video will play after ad)(?:\\W.*)?|(?i).*ad (?:·|•|-|\\d).*") == null) return false; Thread.sleep(300); } return false;
+  }
+  /** Where the video is on the screen. */
+  private Rect player() { Rect b = new Rect(); int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels; for (String id : new String[]{"com.google.android.youtube:id/player_view", "com.google.android.youtube:id/watch_player", "com.google.android.youtube:id/player_fragment_container"}) { AccessibilityNodeInfo n = byId(id); if (n != null) { n.getBoundsInScreen(b); if (b.width() > w / 2 && b.height() > 200) return b; } } if (w > h) return new Rect(0, 0, w, h); return new Rect(0, (int) (h * .05), w, (int) (h * .05 + w * 9 / 16.0)); }
+  /** The button for the full screen. Players hide it until you touch the video. */
+  boolean wide(boolean on) throws InterruptedException {
+    String re = on ? "(?i)(?:enter |go )?full ?screen(?: mode)?|expand(?: video)?|maximi[sz]e" : "(?i)(?:exit|leave|close) full ?screen(?: mode)?|collapse|minimi[sz]e"; AccessibilityNodeInfo n = named(re); if (n == null) { Rect p = player(); touch(p.centerX(), p.top + p.height() * .3f, p.centerX(), p.top + p.height() * .3f, 50, 1); for (int i = 0; i < 6 && n == null; i++) { Thread.sleep(130); n = named(re); } }
+    if (n != null) return click(n); if (!on && getResources().getDisplayMetrics().widthPixels > getResources().getDisplayMetrics().heightPixels) return performGlobalAction(GLOBAL_ACTION_BACK); return false;
+  }
+  /** Double taps the right or left side of the video: ten seconds for every tap after the first. */
+  boolean seek(int by) { String app = front(); if (!app.matches("com\\.google\\.android\\.youtube|com\\.instagram.*|.*(?:hotstar|netflix|primevideo|videoplayer|vlc|mxtech|video).*")) return false; Rect p = player(); float x = p.left + p.width() * (by > 0 ? .84f : .16f), y = p.top + p.height() * .5f; int n = Math.max(1, Math.min(9, Math.round(Math.abs(by) / 10f))); return touch(x, y, x, y, 40, n + 1); }
+  /** Two fingers that move apart or together. */
+  boolean pinch(boolean in) {
+    if (root() == null) return false; float w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels, x = w / 2, y = h / 2, near = w * .09f, wide = w * .34f; CountDownLatch done = new CountDownLatch(1); boolean[] ok = {false}; GestureDescription.Builder g = new GestureDescription.Builder();
+    for (int side = -1; side < 2; side += 2) { Path p = new Path(); float a = in ? near : wide, b = in ? wide : near; p.moveTo(x + side * a, y + side * a * .5f); p.lineTo(x + side * b, y + side * b * .5f); g.addStroke(new GestureDescription.StrokeDescription(p, 0, 320)); }
+    try { if (!dispatchGesture(g.build(), new GestureResultCallback() { @Override public void onCompleted(GestureDescription d) { ok[0] = true; done.countDown(); } @Override public void onCancelled(GestureDescription d) { done.countDown(); } }, ui)) return false; done.await(1800, TimeUnit.MILLISECONDS); return ok[0]; } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
+  }
+  /** Presses a video in a list, counted from the top (-1: the last one), and returns its name. Waits until the list is there. */
+  String video(int which, long wait) throws InterruptedException {
+    long end = SystemClock.uptimeMillis() + wait; String was = ""; do {
+      List<AccessibilityNodeInfo> l = new ArrayList<>(); List<Rect> at = new ArrayList<>(); if (front().equals("com.google.android.youtube")) for (AccessibilityNodeInfo n : all()) { if (!n.isVisibleToUser() || n.getContentDescription() == null) continue; String x = n.getContentDescription().toString(); if (!x.matches("(?is).+ - play (?:video|short)") || x.matches("(?is).*\\b(?:sponsored|ad)\\b ?[·•-].*")) continue; Rect b = new Rect(); n.getBoundsInScreen(b); if (b.height() < 90) continue; int k = 0; while (k < at.size() && at.get(k).top <= b.top) k++; at.add(k, b); l.add(k, n); }
+      int k = which < 0 ? l.size() - 1 : which - 1; if (k >= 0 && k < l.size()) { String x = l.get(k).getContentDescription().toString(); if (x.equals(was) && click(l.get(k))) return x.replaceFirst("(?s) - .*", "").trim(); was = x; } Thread.sleep(220);
+    } while (SystemClock.uptimeMillis() < end); return null;
+  }
+  /** All the way up or down. */
+  private boolean far(boolean up) {
+    int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels; AccessibilityNodeInfo best = null; long most = 0; for (AccessibilityNodeInfo n : all()) if (n.isVisibleToUser() && n.isScrollable()) { Rect b = new Rect(); n.getBoundsInScreen(b); long a = (long) b.width() * b.height(); if (b.height() > h / 4 && a > most) { most = a; best = n; } }
+    AccessibilityNodeInfo.AccessibilityAction act = up ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD; if (best != null && best.getActionList().contains(act)) { int go = 0; try { for (int miss = 0; go < 60 && miss < 2; go++) { if (best.performAction(act.getId())) { miss = 0; Thread.sleep(90); } else { miss++; Thread.sleep(160); } best.refresh(); } } catch (InterruptedException e) { Thread.currentThread().interrupt(); } if (go > 2) return true; }
+    for (int i = 0; i < 7; i++) if (!touch(w / 2f, h * (up ? .30f : .74f), w / 2f, h * (up ? .80f : .24f), 90, 1)) return i > 0; return true;
+  }
   /** Shows what lies further down, up, left or right. */
   boolean scroll(String to) {
     if (root() == null) return false; int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
-    switch (to) { case "up": return touch(w / 2f, h * .30f, w / 2f, h * .74f, 260, 1); case "left": return touch(w * .15f, h / 2f, w * .85f, h / 2f, 240, 1); case "right": return touch(w * .85f, h / 2f, w * .15f, h / 2f, 240, 1); default: return touch(w / 2f, h * .74f, w / 2f, h * .30f, 260, 1); }
+    switch (to) { case "top": return far(true); case "bottom": return far(false); case "up": return touch(w / 2f, h * .30f, w / 2f, h * .74f, 260, 1); case "left": return touch(w * .15f, h / 2f, w * .85f, h / 2f, 240, 1); case "right": return touch(w * .85f, h / 2f, w * .15f, h / 2f, 240, 1); default: return touch(w / 2f, h * .74f, w / 2f, h * .30f, 260, 1); }
   }
 }

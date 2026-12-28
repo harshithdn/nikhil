@@ -251,7 +251,7 @@ public class JarvisService extends Service {
     if (asking != null) { heard = t; note("answer from " + s.all); asking.offer(s); return; }
     if (!box && s.steps == null && t.matches("(h+m+|a+h*|o+h*|u+h*|u+m+|yeah|yes|yep|ok|okay|no|you|the|i|it|and|so|well|right|but|హా|ఆ|ಹಾ|ಆ|हाँ|हां|अ|आ)( (yeah|yes|ok|okay|no|so|well|right|the|a|i))?")) { heard = ""; note("nothing asked: " + t); return; }
     heard = t; if (box || first) used = SystemClock.elapsedRealtime(); note("using: " + s.lang + " " + t + (c == null ? "" : " = " + String.join("|", c)) + " (" + Math.round(peak) + " against " + Math.round(owner()) + ")"); if (s.steps != null || s.sure) speaks(s.lang); Who w0 = whose; trusted = !box && w0 != null && whom == 1 && knowsYou() && Math.max(w0.top, first ? near : 0) >= Latch.SURE; if (!box && !taped && s.steps != null && w0 != null && whom == 1 && w0.top > .5) { w0.follow(w0.best, Buds.on); if (++followed % 5 == 0) keepVoice(); } if (c == null || !simple(c) || c[0].matches("time|date|battery")) warm(tongue);
-    boolean stopping = c != null && c[0].equals("stop"); if (busy() && (stopping || t.matches("(stop|cancel|wait|no stop|enough|quiet|shut up)( it| that| now| talking)?"))) { cancel(); heard = "Stopped"; beep(false); return; }
+    boolean stopping = c != null && c[0].equals("stop"); if (busy() && (stopping || c != null && c[0].equals("talk") && c[1].equals("nothing") || t.matches("(stop|cancel|wait|no stop|enough|quiet|shut up)( it| that| now| talking)?"))) { cancel(); heard = "Stopped"; beep(false); return; }
     if (stopping) { cancel(); awake = false; heard = ""; if (focus != null) { key(KeyEvent.KEYCODE_MEDIA_PAUSE); hush(false); } tell(Tongue.say(tongue, "Okay. Say Nikhil when you need me.")); return; }
     if (busy()) {
       if (c == null || !simple(c)) { steer.add(t); note("steer"); return; } String said = t; // a simple command does not wait for Claude
@@ -403,7 +403,7 @@ public class JarvisService extends Service {
   private boolean simple(String[] c) {
     if (c == null) return false;
     if (c[0].equals("open")) return exactly.computeIfAbsent(c[1], x -> Commands.best(x, hints, 0.97) != null);
-    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "unlock", "scroll", "media", "torch", "screenshot", "score", "ring", "storage", "playing", "like", "loop", "again", "reject", "answer", "photo", "brief", "sum", "marks", "mark", "edit", "aloud", "lastapp", "split", "power", "luck", "days", "weekday", "agenda", "unit", "money").contains(c[0]) || c[0].equals("bright") || c[0].equals("switch") || c[0].equals("ringer") || c[0].equals("read") && !c[1].isEmpty() || c[0].equals("countdown") && c[1].matches("\\d+|cancel|left") && c[2].isEmpty() || c[0].equals("alarm") && c[1].matches("show|next") || c[0].equals("remind") && c[1].matches("list|cancel") && c[2].isEmpty() || c[0].equals("list") && c[1].matches("read|clear") || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
+    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "unlock", "scroll", "media", "torch", "screenshot", "score", "talk", "calls", "photos", "shorts", "reels", "skip", "full", "seek", "zoom", "button", "nth", "rain", "here", "clearnotes", "wallpaper", "recall", "clock", "close", "ring", "storage", "playing", "like", "loop", "again", "reject", "answer", "photo", "brief", "sum", "marks", "mark", "edit", "aloud", "lastapp", "split", "power", "luck", "days", "weekday", "agenda", "unit", "money").contains(c[0]) || c[0].equals("bright") || c[0].equals("switch") || c[0].equals("ringer") || c[0].equals("read") && !c[1].isEmpty() || c[0].equals("countdown") && c[1].matches("\\d+|cancel|left") && c[2].isEmpty() || c[0].equals("alarm") && c[1].matches("show|next") || c[0].equals("remind") && c[1].matches("list|cancel") && c[2].isEmpty() || c[0].equals("list") && c[1].matches("read|clear") || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
   }
 
   /** One phrase. Typed commands start with a tab. The microphone is never restarted. */
@@ -501,7 +501,7 @@ public class JarvisService extends Service {
   /** Something Nikhil can do at once. "Open" with an app that is not there does not count. */
   private boolean known(Tongue.Said s) { return s.steps != null && !Tongue.lost(s.steps, open); }
   /** What was heard when it is a complete simple command that covers all you said, else nothing. */
-  private String complete(Map<String, List<String>> m) { double spoken = spoken(); if (m.isEmpty()) return ""; if (asking != null) { for (String l : m.keySet()) { int y = Tongue.yes(l, m.get(l).get(0)); if (y != 0) return "answer " + y; } return ""; } if (!Ears.whole(m, spoken - (justWoke ? .45 : 0), justWoke)) return ""; Tongue.Said s = said(m, justWoke); if (!known(s)) return ""; if (s.text.trim().indexOf(' ') < 0 && s.steps.get(0)[0].matches("play|media") && s.steps.get(0)[1].matches("|play")) return ""; for (String[] c : s.steps) if (!simple(c)) return "+" + s.lang + s.text; return s.lang + s.text; } // +: a known command, but more may follow. After "play" alone something surely follows
+  private String complete(Map<String, List<String>> m) { double spoken = spoken(); if (m.isEmpty()) return ""; if (asking != null) { for (String l : m.keySet()) { int y = Tongue.yes(l, m.get(l).get(0)); if (y != 0) return "answer " + y; } return ""; } if (!Ears.whole(m, spoken - (justWoke ? .45 : 0), justWoke)) return ""; Tongue.Said s = said(m, justWoke); if (!known(s)) return ""; if (s.text.trim().indexOf(' ') < 0 && (s.steps.get(0)[0].matches("play|media") && s.steps.get(0)[1].matches("|play") || s.steps.get(0)[0].matches("talk|seek|zoom|scroll|full")) || s.text.trim().matches("(?i)help me|call me|wake me|show me|tell me")) return ""; for (String[] c : s.steps) if (!simple(c)) return "+" + s.lang + s.text; return s.lang + s.text; } // +: a known command, but more may follow. After "play" alone something surely follows
 
 
   /** Learn how you say "Nikhil": five times after a beep. Kept are how it sounds, and what the recognisers write for it. */
@@ -688,6 +688,13 @@ public class JarvisService extends Service {
   private String global(int a) throws Sorry { unlocked(); hands().performGlobalAction(a); return "Done."; }
 
   private String[] contact(String heard) throws Exception { String name = person(heard); List<String> n = Apps.contacts(this).get(name); if (n == null || n.size() != 1) throw new Sorry(name + " has more than one number, so please choose it yourself."); return new String[]{name, n.get(0)}; }
+  /** "ravi where are you": the name first, then what to tell. */
+  private String[] split(String who, String text) {
+    String[] w = who.trim().split("\\s+"); if (!text.isEmpty() || w.length < 2 || checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return new String[]{who, text}; Set<String> all = new LinkedHashSet<>(); for (String n : Apps.contacts(this).keySet()) { all.add(n); all.add(n.split(" ")[0]); } if (Commands.best(who, all, 0.93) != null) return new String[]{who, text};
+    for (int n = Math.min(4, w.length - 1); n > 0; n--) { String head = String.join(" ", Arrays.copyOf(w, n)); String hit = Commands.best(head, all, 0.93); if (hit == null && !Tongue.of(head).equals("en")) hit = Tongue.match(head, all); if (hit != null) return new String[]{head, String.join(" ", Arrays.copyOfRange(w, n, w.length)).replaceFirst("(?i)^(?:that|saying|to say) ", "")}; } return new String[]{who, text};
+  }
+  /** The place you named, else your own city. It asks for that once. Null when you don't say it. */
+  String city(String given) throws InterruptedException { if (!given.isEmpty()) return given; String c = Brain.prefs(this).getString("city", ""); if (c.isEmpty()) { c = words("Which city are you in?"); if (c == null) return null; Brain.prefs(this).edit().putString("city", c).apply(); } return c; }
   /** The contact you mean, by name. */
   String person(String heard) throws Exception {
     if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) throw new Sorry("Please allow contacts for Nikhil in Settings.");
@@ -759,10 +766,10 @@ public class JarvisService extends Service {
       case "call": {
         unlocked(); String[] p = contact(a); if (!confirm("Call " + p[0] + "?")) return "Okay, I won't call.";
         if (checkSelfPermission(android.Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) throw new Sorry("Please allow phone calls for Nikhil in Settings.");
-        go(new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", p[1], null))); return "Calling " + p[0] + ".";
+        go(new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", p[1], null)).putExtra("android.telecom.extra.START_CALL_WITH_SPEAKERPHONE", c.length > 2 && c[2].equals("speaker"))); return "Calling " + p[0] + ".";
       }
       case "message": {
-        unlocked(); Hands h = hands(); String[] p = contact(a); String body = c[2];
+        unlocked(); Hands h = hands(); String[] cut = split(a, c.length > 2 ? c[2] : ""), p = contact(cut[0]); String body = cut[1];
         if (body.isEmpty()) { body = words("What should I say to " + p[0] + "?"); if (body == null) return "I didn't hear a message, so I stopped."; }
         if (!confirm("Send " + p[0] + " on WhatsApp: " + body + "?")) return "Okay, I won't send it.";
         String num = p[1].replaceAll("^[+0]+", ""); if (num.length() == 10) num = "91" + num;
@@ -787,7 +794,7 @@ public class JarvisService extends Service {
       case "email": { String[] m = (c.length > 2 ? c[2] : "").split("\\|", 2); go(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(a) + "?subject=" + Uri.encode(m[0].trim()) + "&body=" + Uri.encode(m.length > 1 ? m[1].trim() : "")))); return "Opening your email."; }
       case "calendar": { Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI).putExtra(android.provider.CalendarContract.Events.TITLE, a); try { i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ENGLISH).parse(c.length > 2 ? c[2].trim() : "").getTime()); } catch (java.text.ParseException e) { /* you choose the time */ } go(i); return "Opening your calendar. Check it and press save."; }
       case "sms": {
-        unlocked(); Hands h = hands(); String[] p = contact(a); String body = c.length > 2 ? c[2] : ""; if (body.isEmpty()) { body = words("What should I say to " + p[0] + "?"); if (body == null) return "I didn't hear a message, so I stopped."; }
+        unlocked(); Hands h = hands(); String[] cut = split(a, c.length > 2 ? c[2] : ""), p = contact(cut[0]); String body = cut[1]; if (body.isEmpty()) { body = words("What should I say to " + p[0] + "?"); if (body == null) return "I didn't hear a message, so I stopped."; }
         if (!confirm("Send " + p[0] + " by SMS: " + body + "?")) return "Okay, I won't send it."; go(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", p[1], null)).putExtra("sms_body", body));
         for (int i = 0; i < 14; i++) { Thread.sleep(400); AccessibilityNodeInfo s = h.sendButton(); if (s == null) continue; Thread.sleep(300); h.click(s); Thread.sleep(1200); return "I pressed send, but please check that it went."; }
         throw new Sorry("Your messages app didn't show the send button, so nothing was sent.");
@@ -797,7 +804,7 @@ public class JarvisService extends Service {
         Map<String, String> m = new HashMap<>(); m.put("wifi", "android.settings.WIFI_SETTINGS"); m.put("bluetooth", "android.settings.BLUETOOTH_SETTINGS"); m.put("display", "android.settings.DISPLAY_SETTINGS"); m.put("sound", "android.settings.SOUND_SETTINGS"); m.put("battery", "android.intent.action.POWER_USAGE_SUMMARY"); m.put("location", "android.settings.LOCATION_SOURCE_SETTINGS"); m.put("apps", "android.settings.APPLICATION_SETTINGS"); m.put("data", "android.settings.DATA_USAGE_SETTINGS"); m.put("hotspot", "android.settings.WIRELESS_SETTINGS"); m.put("airplane", "android.settings.AIRPLANE_MODE_SETTINGS"); m.put("storage", "android.settings.INTERNAL_STORAGE_SETTINGS"); m.put("security", "android.settings.SECURITY_SETTINGS"); m.put("language", "android.settings.LOCALE_SETTINGS"); m.put("date", "android.settings.DATE_SETTINGS"); m.put("keyboard", "android.settings.INPUT_METHOD_SETTINGS"); m.put("accessibility", "android.settings.ACCESSIBILITY_SETTINGS"); m.put("about", "android.settings.DEVICE_INFO_SETTINGS"); m.put("nfc", "android.settings.NFC_SETTINGS");
         go(new Intent(m.getOrDefault(a, "android.settings.SETTINGS"))); return "Opening settings.";
       }
-      case "weather": { String city = a.isEmpty() ? Brain.prefs(this).getString("city", "") : a; if (city.isEmpty()) { city = words("Which city are you in?"); if (city == null) return "Okay."; } if (a.isEmpty()) Brain.prefs(this).edit().putString("city", city).apply(); return Brain.weather(city); }
+      case "weather": { String city = city(a); return city == null ? "Okay." : Brain.weather(city); }
       case "web": return Brain.ask(this, "web", a + (tongue.equals("en") ? "" : "\n(Answer in " + Tongue.name(tongue) + ", in its own letters.)"), null);
       case "remember": {
         if (a.matches("(?i).*(password|passcode|\\bpin\\b|\\botp\\b|\\bcvv\\b|card number).*|.*\\d{8,}.*")) throw new Sorry("I don't keep passwords, codes or long numbers."); String m = Brain.prefs(this).getString("memory", "");

@@ -1,0 +1,645 @@
+en	open whatsapp	open|whatsapp
+en	open my gallery	photos
+en	show me my photos	photos
+en	open the camera and take a photo	open|camera + photo|back
+en	take a selfie	photo|front
+en	record a video	photo|video
+en	close this app	home
+en	close youtube	close|youtube
+en	close all apps	talk|closeall
+en	go to youtube shorts	shorts
+en	play shorts	shorts
+en	skip this ad	skip
+en	skip the ad	skip
+en	pause the video	media|pause
+en	full screen	full|on
+en	make it full screen	full|on
+en	forward 10 seconds	seek|10
+en	rewind	seek|-10
+en	go back 10 seconds	seek|-10
+en	next video	media|next
+en	like this video	button|like
+en	subscribe to this channel	button|subscribe
+en	share this video with ravi	-
+en	download this video	-
+en	play old telugu songs	play|old telugu songs
+en	play arijit singh songs	play|arijit singh songs
+en	play some devotional songs	play|devotional songs
+en	play kannada songs on youtube	watch|kannada songs
+en	play the latest movie trailer	watch|latest movie trailer
+en	stop the song	media|pause
+en	stop playing	media|pause
+en	volume full	volume|100
+en	full volume	volume|100
+en	make it louder	volume|up
+en	reduce the sound	volume|down
+en	mute the phone	volume|mute
+en	unmute	volume|up
+en	silent mode	ringer|silent
+en	put phone on silent	ringer|silent
+en	turn off silent mode	switch|silent|off
+en	call mom	call|mom
+en	call amma	call|amma
+en	phone amma	call|amma
+en	call my brother	call|my brother
+en	call the last number	calls
+en	call back	calls
+en	who called me	read|calls
+en	redial	calls
+en	pick up the call	answer
+en	answer the phone	answer
+en	cut the call	reject
+en	hang up	reject
+en	speaker on	-
+en	put it on speaker	-
+en	send hi to ravi on whatsapp	message|ravi|hi
+en	message amma i am coming home late	message|amma i am coming home late|
+en	text ravi i will call you later	message|ravi i will call you later|
+en	whatsapp ravi where are you	message|ravi where are you|
+en	read my last message	read|messages
+en	what did ravi say	-
+en	reply ok	-
+en	set alarm at 5	alarm|5:00?|
+en	set an alarm at 5 30 am tomorrow	alarm|d1 5:30|
+en	wake me up in 20 minutes	alarm|+1200|
+en	wake me at 7	alarm|7:00?|
+en	snooze	-
+en	turn off the alarm	alarm|cancel|
+en	delete all alarms	alarm|cancel|
+en	timer 5 minutes	countdown|300|
+en	start a 10 minute timer	countdown|600|
+en	set a timer for half an hour	countdown|1800|
+en	how much time is left	countdown|left|
+en	remind me to take medicine at 9 pm	remind|take medicine|21:00
+en	remind me every day at 8 to take medicine	remind|take medicine|daily 8:00?
+en	remind me tomorrow to pay the electricity bill	remind|pay the electricity bill|d1 9:00?
+en	what are my reminders	remind|list|
+en	what time is it in america	clock|America/New_York|america
+en	time in london	clock|Europe/London|london
+en	what is today's date	date
+en	what day is it today	date
+en	is tomorrow a holiday	-
+en	when is diwali	-
+en	how many days till christmas	days|12-25-0|christmas
+en	will it rain today	rain|today
+en	do i need an umbrella	rain|today
+en	temperature outside	weather|
+en	how hot is it	weather|
+en	weather in bangalore tomorrow	weather|bangalore
+en	what's 25 times 4	sum|25 * 4
+en	20 percent of 500	sum|20 / 100 * 500
+en	what is the square root of 144	unit|12
+en	divide 100 by 8	unit|12.5
+en	500 plus 300 minus 50	sum|500 + 300 - 50
+en	convert 5 kg to pounds	unit|5 kilos is 11.02 pounds
+en	how many cm in an inch	unit|1 inch is 2.54 centimetres
+en	what is 100 usd in inr	money|100|USD|INR
+en	gold rate today	web|gold rate today
+en	petrol price today	web|petrol price today
+en	stock price of reliance	-
+en	who is the chief minister of karnataka	-
+en	how old is virat kohli	-
+en	how tall is mount everest	-
+en	what is the capital of france	-
+en	tell me a story	-
+en	sing a song	-
+en	tell me something interesting	-
+en	i am bored	-
+en	good night	talk|night
+en	thank you	talk|thanks
+en	thanks nikhil	talk|thanks
+en	who are you	talk|who
+en	what can you do	talk|can
+en	what is your name	talk|name
+en	who made you	talk|maker
+en	are you there	talk|here
+en	can you hear me	talk|here
+en	hello	talk|hello
+en	how are you	talk|how
+en	i love you	talk|love
+en	translate how are you to hindi	translate|how are you|Hindi
+en	how do you say thank you in kannada	translate|thank you|Kannada
+en	what is the meaning of namaste	meaning|namaste
+en	spell necessary	unit|N, E, C, E, S, S, A, R, Y
+en	search flipkart for shoes	site|flipkart|shoes
+en	search amazon for a mobile cover	site|amazon|a mobile cover
+en	order food	-
+en	book a cab	-
+en	book a train ticket	-
+en	open google maps	open|google maps
+en	take me home	navigate|home
+en	directions to office	navigate|office
+en	nearest atm	near|atm
+en	find restaurants near me	near|restaurants
+en	where am i	here
+en	what's my location	here
+en	share my location with ravi	-
+en	find my phone	ring
+en	where are you	talk|here
+en	turn on wifi	switch|wifi|on
+en	turn off wifi	switch|wifi|off
+en	switch on bluetooth	switch|bluetooth|on
+en	connect my earbuds	settings|bluetooth
+en	turn on hotspot	switch|hotspot|on
+en	turn on airplane mode	switch|airplane|on
+en	turn on location	switch|location|on
+en	increase brightness	bright|up
+en	brightness full	bright|100
+en	make the screen brighter	bright|up
+en	dark mode on	switch|dark|on
+en	rotate the screen	switch|rotation|on
+en	battery percentage	battery
+en	is my phone charging	battery
+en	how much storage is left	storage
+en	clear notifications	clearnotes
+en	read my notifications	read|
+en	any new messages	read|messages
+en	take a screenshot	screenshot
+en	scroll down slowly	scroll|down
+en	scroll to the top	scroll|top
+en	scroll up a little	scroll|up
+en	go to the bottom	scroll|bottom
+en	open settings	open|settings
+en	open wifi settings	settings|wifi
+en	lock my phone	lock
+en	unlock my phone	unlock
+en	switch off the phone	power
+en	restart the phone	power
+en	add rice to the shopping list	list|add|rice|shopping
+en	what's on my list	list|read||shopping
+en	make a note that the car number is 1234	list|add|the car number is 1234|notes
+en	read my notes	list|read||notes
+en	note down buy milk	list|add|buy milk|notes
+en	what did i ask you to remember	recall
+en	remember that my locker is number 12	remember|my locker is number 12
+en	copy this	edit|copy
+en	paste it	edit|paste
+en	select all	edit|all
+en	type how are you	type|how are you
+en	press send	tap|send
+en	press the search button	tap|the search button
+en	click on the first video	nth|1
+en	open the first one	nth|1
+en	open the second video	nth|2
+en	go to the next page	button|next
+en	zoom in	zoom|in
+en	turn on the light	torch|on
+en	turn on flash light	torch|on
+en	light on	torch|on
+en	torch	torch|on
+en	open play store	open|play store
+en	install telegram	search|telegram|play
+en	update all apps	-
+en	uninstall this app	appinfo|
+en	open chrome and search for python	open|chrome + search|python|google
+en	search for the best phones under 20000	search|the best phones under 20000|google
+en	google the ipl schedule	search|the ipl schedule|google
+en	ipl score	score|
+en	who won yesterday's match	-
+en	india vs australia score	score|
+en	latest news	news|
+en	sports news	news|sports
+en	news in telugu	news|telugu
+en	what's happening in the world	news|
+en	play fm radio	-
+en	play the news	news|
+en	what's this song	playing
+en	like this song	like
+en	repeat this song	loop
+en	shuffle	-
+en	lyrics of this song	-
+en	change the wallpaper	wallpaper
+en	change my ringtone	settings|sound
+en	do not disturb for one hour	-
+en	wake up	talk|here
+en	sleep	stop
+en	be quiet	stop
+en	shut up	stop
+en	stop	stop
+en	cancel	talk|nothing
+en	never mind	talk|nothing
+en	yes	-
+en	no	-
+en	give amma a call	call|amma
+en	make a call to ravi	call|ravi
+en	give a call to my brother	call|my brother
+en	what is the weather in chennai today	weather|chennai
+en	will it rain in mysore tomorrow	rain|tomorrow|mysore
+en	how do you spell beautiful	unit|B, E, A, U, T, I, F, U, L
+en	play the first one	nth|1
+en	play the last video	nth|last
+en	petrol price in hyderabad	web|petrol price in hyderabad
+en	what is the price of gold	web|what is the price of gold
+en	show the comments	button|comments
+en	next page	button|next
+en	search for shoes on flipkart	site|flipkart|shoes
+en	show me shoes on amazon	site|amazon|shoes
+en	find a sofa on olx	site|olx|sofa
+en	show me pictures of the taj mahal	site|images|the taj mahal
+en	search my photos for goa	-
+en	play baahubali trailer	watch|baahubali trailer
+en	play funny cat videos	watch|funny cat videos
+en	watch the match highlights	watch|match highlights
+en	play video	media|play
+en	play the next video	media|next
+en	play a movie on netflix	-
+en	play the video in whatsapp	-
+en	close the door	-
+en	close chrome	close|chrome
+en	quit instagram	close|instagram
+en	exit youtube	close|youtube
+en	close the music	media|pause
+en	forward 30 seconds	seek|30
+en	go forward one minute	seek|60
+en	skip 10 seconds	seek|10
+en	go back a few seconds	seek|-10
+en	rewind 20 seconds	seek|-20
+en	add 5 and 7	unit|12
+en	subtract 3 from 10	unit|7
+en	multiply 12 by 12	unit|144
+en	divide 81 by 9	unit|9
+en	square of 25	unit|625
+en	5 cubed	unit|125
+en	square root of 2	unit|1.41
+en	what time is it in new york	clock|America/New_York|new york
+en	what's the time in dubai	clock|Asia/Dubai|dubai
+en	time in japan	clock|Asia/Tokyo|japan
+en	time to go home	-
+en	uk time now	clock|Europe/London|uk
+en	hello nikhil	talk|hello
+en	hi there	talk|hello
+en	good night nikhil	talk|night
+en	thank you so much nikhil	talk|thanks
+en	okay thank you	talk|thanks
+en	please help me	talk|can
+en	help me write a letter	-
+en	who are you calling	-
+en	what can you do for me	talk|can
+en	are you there nikhil	talk|here
+en	how are you doing today	talk|how
+en	where are you going	-
+en	install whatsapp	search|whatsapp|play
+en	install the update	-
+en	download the video	-
+en	download instagram	search|instagram|play
+en	uninstall facebook	appinfo|facebook
+en	delete the facebook app	appinfo|facebook
+en	remove the photo	-
+en	turn off the light	torch|off
+en	turn off the lights	torch|off
+en	go to the end	scroll|bottom
+en	zoom out	zoom|out
+en	make it bigger	zoom|in
+en	open gallery	photos
+en	show my photos	photos
+en	show my photos of goa	-
+en	call him	calls
+en	call me later	-
+en	call amma on speaker	call|amma|speaker
+en	show my call history	calls
+en	send good morning to ravi on whatsapp	message|ravi|good morning
+en	send a photo to ravi on whatsapp	-
+en	send the location to amma on whatsapp	-
+en	clear all notifications	clearnotes
+en	what do you remember about me	recall
+en	where am i now	here
+en	display settings	settings|display
+en	open sound settings	settings|sound
+en	open the settings	open|settings
+en	change ringtone	settings|sound
+en	cancel the alarm	alarm|cancel|
+en	go to sleep	stop
+en	sleep timer 10 minutes	countdown|600|
+en	wake me up	alarm||
+en	enough	stop
+en	super	talk|thanks
+en	sing me a song	-
+en	tell me a joke	-
+te	హాయ్	talk|hello
+te	హలో	talk|hello
+te	నమస్తే	talk|hello
+te	నమస్కారం	talk|hello
+te	ఎలా ఉన్నావు	talk|how
+te	ఎలా ఉన్నారు	talk|how
+te	బాగున్నావా	talk|how
+te	థాంక్యూ	talk|thanks
+te	థాంక్స్	talk|thanks
+te	ధన్యవాదాలు	talk|thanks
+te	నువ్వు ఎవరు	talk|who
+te	నీ పేరు ఏంటి	talk|name
+te	నీ పేరేంటి	talk|name
+te	నిన్ను ఎవరు తయారు చేశారు	talk|maker
+te	ఉన్నావా	talk|here
+te	వింటున్నావా	talk|here
+te	నా మాట వినిపిస్తుందా	talk|here
+te	ఐ లవ్ యూ	talk|love
+te	గుడ్ నైట్	talk|night
+te	శుభ రాత్రి	talk|night
+te	ఏం చేయగలవు	talk|can
+te	నువ్వు ఏమేం చేస్తావు	talk|can
+te	ఏమీ లేదు	talk|nothing
+te	వద్దులే	talk|nothing
+te	వదిలెయ్	talk|nothing
+te	యూట్యూబ్ లో పాత పాటలు పెట్టు	watch|పాత పాటలు
+te	యూట్యూబ్ లో కామెడీ వీడియోలు ప్లే చెయ్	watch|కామెడీ వీడియోలు
+te	పుష్ప ట్రైలర్ ప్లే చెయ్	watch|పుష్ప ట్రైలర్
+te	షార్ట్స్ ఓపెన్ చెయ్	shorts
+te	యాడ్ స్కిప్ చెయ్	skip
+te	ఫుల్ స్క్రీన్ చెయ్	full|on
+te	పది సెకన్లు ముందుకు వెళ్ళు	seek|10
+te	పది సెకన్లు వెనక్కి వెళ్ళు	seek|-10
+te	పైకి వెళ్ళు	scroll|up
+te	అన్నిటికంటే పైకి వెళ్ళు	scroll|top
+te	జూమ్ చెయ్	zoom|in
+te	ఈ యాప్ క్లోజ్ చెయ్	home
+te	యూట్యూబ్ క్లోజ్ చెయ్	close|youtube
+te	యూట్యూబ్ మూసెయ్	close|youtube
+te	ఫోటోలు చూపించు	photos
+te	గ్యాలరీ ఓపెన్ చెయ్	photos
+te	సెల్ఫీ తీయి	photo|front
+te	ఫోటో తీయి	photo|back
+te	వీడియో తీయి	photo|video
+te	అమ్మకి ఫోన్ చెయ్	call|amma
+te	నాన్నకి కాల్ చెయ్	call|nanna
+te	అమ్మకి వాట్సాప్ లో వస్తున్నాను అని మెసేజ్ పెట్టు	message|amma|వస్తున్నాను
+te	రవికి మెసేజ్ పంపు	message|ravi|
+te	ఎవరు ఫోన్ చేశారు	read|calls
+te	ఫోన్ ఎత్తు	answer
+te	కాల్ కట్ చెయ్	reject
+te	ఈరోజు వర్షం పడుతుందా	rain|today
+te	రేపు వర్షం వస్తుందా	rain|tomorrow
+te	బయట ఎండ ఎంత ఉంది	weather|
+te	టెంపరేచర్ ఎంత	weather|
+te	లండన్ లో టైమ్ ఎంత	clock|Europe/London|లండన్
+te	అమెరికాలో టైమ్ ఎంత	clock|America/New_York|అమెరికా
+te	ఈరోజు ఏ వారం	date
+te	ఈరోజు తారీఖు ఎంత	date
+te	వంద డాలర్లు ఎన్ని రూపాయలు	money|100|USD|INR
+te	ఐదు ప్లస్ ఆరు ఎంత	unit|11
+te	ఇరవై ఇంటూ మూడు ఎంత	unit|60
+te	బంగారం రేటు ఎంత	web|బంగారం రేటు ఎంత
+te	ఐదు నిమిషాల్లో లేపు	alarm|+300|
+te	ఐదున్నరకి అలారం పెట్టు	alarm|5:30?|
+te	రేపు ఉదయం ఆరున్నరకి లేపు	alarm|d1 6:30|
+te	అలారం ఆపు	alarm|cancel|
+te	పది నిమిషాలు టైమర్ పెట్టు	countdown|600|
+te	రాత్రి 9 గంటలకి మందులు వేసుకోవాలని గుర్తు చెయ్	remind|మందులు వేసుకోవాలి|21:00
+te	వాల్యూమ్ ఫుల్ చెయ్	volume|100
+te	సౌండ్ మ్యూట్ చెయ్	volume|mute
+te	సైలెంట్ లో పెట్టు	ringer|silent
+te	వైఫై ఆన్ చెయ్	switch|wifi|on
+te	హాట్‌స్పాట్ ఆన్ చెయ్	switch|hotspot|on
+te	బ్రైట్‌నెస్ తగ్గించు	bright|down
+te	టార్చ్ ఆఫ్ చెయ్	torch|off
+te	లైట్ ఆన్ చెయ్	torch|on
+te	లైట్ వెయ్యి	torch|on
+te	ఫోన్ లాక్ చెయ్	lock
+te	ఫోన్ అన్‌లాక్ చెయ్	unlock
+te	స్క్రీన్ షాట్ తియ్యి	screenshot
+te	నా ఫోన్ ఎక్కడ ఉంది	ring
+te	నేను ఎక్కడ ఉన్నాను	here
+te	దగ్గర్లో హాస్పిటల్ ఎక్కడ ఉంది	near|హాస్పిటల్
+te	చార్మినార్ కి దారి చూపించు	navigate|చార్మినార్
+te	ఇంటికి దారి చూపించు	navigate|home
+te	ఒక జోక్ చెప్పు	-
+te	ఒక కథ చెప్పు	-
+te	ప్రధానమంత్రి ఎవరు	-
+te	నోటిఫికేషన్లు చదువు	read|
+te	నోటిఫికేషన్స్ క్లియర్ చెయ్	clearnotes
+te	వాట్సాప్ మెసేజ్ లు చదువు	read|whatsapp
+te	క్రికెట్ స్కోర్ ఎంత	score|
+te	తెలుగు వార్తలు	news|
+te	మళ్ళీ చెప్పు	again
+te	గట్టిగా చెప్పు	volume|up
+te	మెల్లగా మాట్లాడు	volume|down
+te	ఆపు	stop
+te	చాలు	stop
+te	నిద్రపో	stop
+te	అరిజిత్ సింగ్ పాటలు పెట్టు	play|అరిజిత్ సింగ్
+te	పుష్ప పాటలు పెట్టు	play|పుష్ప
+te	ఘంటసాల పాటలు ప్లే చెయ్	-
+te	తర్వాత పాట	media|next
+te	పాట మార్చు	media|next
+te	పాట ఆపెయ్	media|pause
+te	సినిమా పాట పెట్టు	play|movie songs
+te	ఫ్లిప్‌కార్ట్ లో షూస్ చూపించు	site|flipkart|shoes
+te	గూగుల్ లో సెర్చ్ చెయ్	-
+te	ఇన్‌స్టాగ్రామ్ ఓపెన్ చెయ్	open|instagram
+te	వాట్సాప్ తెరువు	open|vatsap
+te	సెట్టింగ్స్ ఓపెన్ చెయ్	open|settings
+te	వైఫై సెట్టింగ్స్ ఓపెన్ చెయ్	settings|wifi
+te	బ్లూటూత్ కనెక్ట్ చెయ్	settings|bluetooth
+kn	ಹಾಯ್	talk|hello
+kn	ನಮಸ್ಕಾರ	talk|hello
+kn	ಹೇಗಿದ್ದೀಯಾ	talk|how
+kn	ಹೇಗಿದ್ದೀರಾ	talk|how
+kn	ಚೆನ್ನಾಗಿದ್ದೀಯಾ	talk|how
+kn	ಥ್ಯಾಂಕ್ಯೂ	talk|thanks
+kn	ಧನ್ಯವಾದಗಳು	talk|thanks
+kn	ನೀನು ಯಾರು	talk|who
+kn	ನಿನ್ನ ಹೆಸರೇನು	talk|name
+kn	ನಿನ್ನನ್ನು ಯಾರು ಮಾಡಿದ್ದು	talk|maker
+kn	ಇದ್ದೀಯಾ	talk|here
+kn	ಕೇಳಿಸ್ತಿದೆಯಾ	talk|here
+kn	ಐ ಲವ್ ಯೂ	talk|love
+kn	ಗುಡ್ ನೈಟ್	talk|night
+kn	ಏನು ಮಾಡಬಲ್ಲೆ	talk|can
+kn	ಏನಿಲ್ಲ	talk|nothing
+kn	ಬೇಡ	stop
+kn	ಬಿಡು	talk|nothing
+kn	ಯೂಟ್ಯೂಬ್ ನಲ್ಲಿ ಹಳೆಯ ಹಾಡು ಹಾಕು	watch|ಹಳೆಯ ಹಾಡು
+kn	ಯೂಟ್ಯೂಬ್ ಅಲ್ಲಿ ಕಾಮಿಡಿ ವಿಡಿಯೋ ಹಾಕು	watch|ಕಾಮಿಡಿ ವಿಡಿಯೋ
+kn	ಕೆಜಿಎಫ್ ಟ್ರೈಲರ್ ಪ್ಲೇ ಮಾಡು	watch|ಕೆಜಿಎಫ್ ಟ್ರೈಲರ್
+kn	ಶಾರ್ಟ್ಸ್ ಓಪನ್ ಮಾಡು	shorts
+kn	ಆಡ್ ಸ್ಕಿಪ್ ಮಾಡು	skip
+kn	ಫುಲ್ ಸ್ಕ್ರೀನ್ ಮಾಡು	full|on
+kn	ಹತ್ತು ಸೆಕೆಂಡ್ ಮುಂದೆ ಹೋಗು	seek|10
+kn	ಹತ್ತು ಸೆಕೆಂಡ್ ಹಿಂದೆ ಹೋಗು	seek|-10
+kn	ಮೇಲೆ ಹೋಗು	scroll|up
+kn	ಪೂರ್ತಿ ಮೇಲೆ ಹೋಗು	scroll|top
+kn	ಜೂಮ್ ಮಾಡು	zoom|in
+kn	ಈ ಆಪ್ ಕ್ಲೋಸ್ ಮಾಡು	home
+kn	ಯೂಟ್ಯೂಬ್ ಕ್ಲೋಸ್ ಮಾಡು	close|youtube
+kn	ಯೂಟ್ಯೂಬ್ ಮುಚ್ಚು	close|youtube
+kn	ಫೋಟೋ ತೋರಿಸು	photos
+kn	ಗ್ಯಾಲರಿ ಓಪನ್ ಮಾಡು	photos
+kn	ಸೆಲ್ಫಿ ತೆಗೆ	photo|front
+kn	ಫೋಟೋ ತೆಗೆ	photo|back
+kn	ವಿಡಿಯೋ ತೆಗೆ	photo|video
+kn	ಅಮ್ಮನಿಗೆ ಫೋನ್ ಮಾಡು	call|amma
+kn	ಅಪ್ಪನಿಗೆ ಕಾಲ್ ಮಾಡು	call|appa
+kn	ಅಮ್ಮನಿಗೆ ವಾಟ್ಸಾಪ್ ನಲ್ಲಿ ಬರ್ತಿದ್ದೀನಿ ಅಂತ ಮೆಸೇಜ್ ಮಾಡು	message|amma|ಬರ್ತಿದ್ದೀನಿ
+kn	ರವಿಗೆ ಮೆಸೇಜ್ ಕಳಿಸು	message|ravi|
+kn	ಯಾರು ಫೋನ್ ಮಾಡಿದ್ರು	read|calls
+kn	ಫೋನ್ ಎತ್ತು	answer
+kn	ಕಾಲ್ ಕಟ್ ಮಾಡು	reject
+kn	ಇವತ್ತು ಮಳೆ ಬರುತ್ತಾ	rain|today
+kn	ನಾಳೆ ಮಳೆ ಬರುತ್ತಾ	rain|tomorrow
+kn	ಟೆಂಪರೇಚರ್ ಎಷ್ಟು	weather|
+kn	ಲಂಡನ್ ನಲ್ಲಿ ಟೈಮ್ ಎಷ್ಟು	clock|Europe/London|ಲಂಡನ್
+kn	ಅಮೆರಿಕಾದಲ್ಲಿ ಟೈಮ್ ಎಷ್ಟು	clock|America/New_York|ಅಮೆರಿಕಾ
+kn	ಇವತ್ತು ಯಾವ ವಾರ	date
+kn	ಇವತ್ತು ತಾರೀಕು ಎಷ್ಟು	date
+kn	ನೂರು ಡಾಲರ್ ಎಷ್ಟು ರೂಪಾಯಿ	money|100|USD|INR
+kn	ಐದು ಪ್ಲಸ್ ಆರು ಎಷ್ಟು	unit|11
+kn	ಇಪ್ಪತ್ತು ಇಂಟು ಮೂರು ಎಷ್ಟು	unit|60
+kn	ಚಿನ್ನದ ರೇಟ್ ಎಷ್ಟು	web|ಚಿನ್ನದ ರೇಟ್ ಎಷ್ಟು
+kn	ಐದು ನಿಮಿಷದಲ್ಲಿ ಎಬ್ಬಿಸು	alarm|+300|
+kn	ಐದೂವರೆಗೆ ಅಲಾರಂ ಇಡು	alarm|5:30?|
+kn	ನಾಳೆ ಬೆಳಗ್ಗೆ ಆರೂವರೆಗೆ ಎಬ್ಬಿಸು	alarm|d1 6:30|
+kn	ಅಲಾರಂ ನಿಲ್ಲಿಸು	alarm|cancel|
+kn	ಹತ್ತು ನಿಮಿಷ ಟೈಮರ್ ಇಡು	countdown|600|
+kn	ರಾತ್ರಿ 9 ಗಂಟೆಗೆ ಮಾತ್ರೆ ತಗೋಬೇಕು ಅಂತ ನೆನಪಿಸು	remind|ಮಾತ್ರೆ ತಗೋಬೇಕು|21:00
+kn	ವಾಲ್ಯೂಮ್ ಫುಲ್ ಮಾಡು	volume|100
+kn	ಸೌಂಡ್ ಮ್ಯೂಟ್ ಮಾಡು	volume|mute
+kn	ಸೈಲೆಂಟ್ ಮಾಡು	ringer|silent
+kn	ವೈಫೈ ಆನ್ ಮಾಡು	switch|wifi|on
+kn	ಹಾಟ್‌ಸ್ಪಾಟ್ ಆನ್ ಮಾಡು	switch|hotspot|on
+kn	ಬ್ರೈಟ್‌ನೆಸ್ ಕಡಿಮೆ ಮಾಡು	bright|down
+kn	ಟಾರ್ಚ್ ಆಫ್ ಮಾಡು	torch|off
+kn	ಲೈಟ್ ಆನ್ ಮಾಡು	torch|on
+kn	ಲೈಟ್ ಹಾಕು	torch|on
+kn	ಫೋನ್ ಲಾಕ್ ಮಾಡು	lock
+kn	ಫೋನ್ ಅನ್‌ಲಾಕ್ ಮಾಡು	unlock
+kn	ಸ್ಕ್ರೀನ್ ಶಾಟ್ ತೆಗೆ	screenshot
+kn	ನನ್ನ ಫೋನ್ ಎಲ್ಲಿದೆ	ring
+kn	ನಾನು ಎಲ್ಲಿದ್ದೀನಿ	here
+kn	ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ ಎಲ್ಲಿದೆ	near|ಆಸ್ಪತ್ರೆ
+kn	ಮೈಸೂರಿಗೆ ದಾರಿ ತೋರಿಸು	open|maisurige dari
+kn	ಮೈಸೂರು ಅರಮನೆಗೆ ಹೇಗೆ ಹೋಗೋದು	navigate|ಮೈಸೂರು ಅರಮನೆ
+kn	ಮನೆಗೆ ದಾರಿ ತೋರಿಸು	navigate|home
+kn	ಒಂದು ಜೋಕ್ ಹೇಳು	-
+kn	ಒಂದು ಕಥೆ ಹೇಳು	-
+kn	ಪ್ರಧಾನ ಮಂತ್ರಿ ಯಾರು	-
+kn	ನೋಟಿಫಿಕೇಶನ್ ಓದು	read|
+kn	ನೋಟಿಫಿಕೇಶನ್ ಕ್ಲಿಯರ್ ಮಾಡು	clearnotes
+kn	ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಓದು	read|whatsapp
+kn	ಕ್ರಿಕೆಟ್ ಸ್ಕೋರ್ ಎಷ್ಟು	score|
+kn	ಕನ್ನಡ ಸುದ್ದಿ	news|
+kn	ಮತ್ತೆ ಹೇಳು	again
+kn	ಜೋರಾಗಿ ಹೇಳು	volume|up
+kn	ಮೆಲ್ಲಗೆ ಮಾತಾಡು	volume|down
+kn	ನಿಲ್ಲಿಸು	stop
+kn	ಸಾಕು	stop
+kn	ಮಲಗು	stop
+kn	ಅರಿಜಿತ್ ಸಿಂಗ್ ಹಾಡು ಹಾಕು	play|ಅರಿಜಿತ್ ಸಿಂಗ್
+kn	ಕೆಜಿಎಫ್ ಹಾಡು ಹಾಕು	play|ಕೆಜಿಎಫ್
+kn	ರಾಜ್ ಕುಮಾರ್ ಹಾಡು ಪ್ಲೇ ಮಾಡು	play|ರಾಜ್ ಕುಮಾರ್
+kn	ಮುಂದಿನ ಹಾಡು	media|next
+kn	ಹಾಡು ಬದಲಿಸು	media|next
+kn	ಹಾಡು ನಿಲ್ಲಿಸು	media|pause
+kn	ಸಿನಿಮಾ ಹಾಡು ಹಾಕು	play|movie songs
+kn	ಫ್ಲಿಪ್‌ಕಾರ್ಟ್ ನಲ್ಲಿ ಶೂಸ್ ತೋರಿಸು	site|flipkart|shoes
+kn	ಅಮೆಜಾನ್ ನಲ್ಲಿ ಮೊಬೈಲ್ ಹುಡುಕು	site|amazon|ಮೊಬೈಲ್
+kn	ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್ ಓಪನ್ ಮಾಡು	open|instagram
+kn	ವಾಟ್ಸಾಪ್ ತೆರೆ	open|vatsap
+kn	ಸೆಟ್ಟಿಂಗ್ಸ್ ಓಪನ್ ಮಾಡು	open|settings
+kn	ವೈಫೈ ಸೆಟ್ಟಿಂಗ್ಸ್ ಓಪನ್ ಮಾಡು	settings|wifi
+kn	ಬ್ಲೂಟೂತ್ ಕನೆಕ್ಟ್ ಮಾಡು	settings|bluetooth
+hi	हाय	talk|hello
+hi	नमस्ते	talk|hello
+hi	कैसे हो	talk|how
+hi	आप कैसे हैं	talk|how
+hi	क्या हाल है	talk|how
+hi	थैंक यू	talk|thanks
+hi	धन्यवाद	talk|thanks
+hi	शुक्रिया	talk|thanks
+hi	तुम कौन हो	talk|who
+hi	तुम्हारा नाम क्या है	talk|name
+hi	तुम्हें किसने बनाया	talk|maker
+hi	सुन रहे हो	talk|here
+hi	आई लव यू	talk|love
+hi	गुड नाइट	talk|night
+hi	तुम क्या कर सकते हो	talk|can
+hi	कुछ नहीं	talk|nothing
+hi	रहने दो	talk|nothing
+hi	छोड़ो	talk|nothing
+hi	यूट्यूब पर पुराने गाने चलाओ	watch|पुराने गाने
+hi	यूट्यूब पर कॉमेडी वीडियो चलाओ	watch|कॉमेडी वीडियो
+hi	पुष्पा का ट्रेलर चलाओ	watch|पुष्पा ट्रेलर
+hi	शॉर्ट्स खोलो	shorts
+hi	ऐड स्किप करो	skip
+hi	फुल स्क्रीन करो	full|on
+hi	दस सेकंड आगे करो	seek|10
+hi	दस सेकंड पीछे करो	seek|-10
+hi	ऊपर जाओ	scroll|up
+hi	सबसे ऊपर जाओ	scroll|top
+hi	ज़ूम करो	zoom|in
+hi	यह ऐप बंद करो	home
+hi	यूट्यूब बंद करो	close|youtube
+hi	यूट्यूब क्लोज करो	close|youtube
+hi	फोटो दिखाओ	photos
+hi	गैलरी खोलो	photos
+hi	सेल्फी लो	photo|front
+hi	फोटो खींचो	photo|back
+hi	वीडियो बनाओ	photo|video
+hi	मम्मी को फोन करो	call|mammi
+hi	पापा को कॉल लगाओ	call|papa
+hi	मम्मी को व्हाट्सएप पर मैसेज करो कि मैं आ रहा हूँ	message|mammi|मैं आ रहा हूँ
+hi	रवि को मैसेज भेजो	message|ravi|
+hi	किसका फोन आया था	read|calls
+hi	फोन उठाओ	answer
+hi	कॉल काट दो	reject
+hi	आज बारिश होगी क्या	rain|today
+hi	कल बारिश होगी क्या	rain|tomorrow
+hi	तापमान कितना है	weather|
+hi	लंदन में टाइम क्या है	clock|Europe/London|लंदन
+hi	अमेरिका में कितने बजे हैं	clock|America/New_York|अमेरिका
+hi	आज कौन सा दिन है	date
+hi	आज तारीख क्या है	date
+hi	सौ डॉलर कितने रुपये होते हैं	money|100|USD|INR
+hi	पांच प्लस छह कितना होता है	unit|11
+hi	बीस गुना तीन कितना होता है	unit|60
+hi	सोने का भाव क्या है	web|सोने का भाव क्या है
+hi	पांच मिनट में जगाना	alarm|+300|
+hi	साढ़े पांच बजे का अलार्म लगाओ	alarm|5:30?|
+hi	कल सुबह साढ़े छह बजे जगाना	alarm|d1 6:30|
+hi	अलार्म बंद करो	alarm|cancel|
+hi	दस मिनट का टाइमर लगाओ	countdown|600|
+hi	रात 9 बजे दवाई लेने की याद दिलाना	remind|दवाई लेने|21:00
+hi	वॉल्यूम फुल करो	volume|100
+hi	साउंड म्यूट करो	volume|mute
+hi	साइलेंट पर लगाओ	ringer|silent
+hi	वाईफाई चालू करो	switch|wifi|on
+hi	हॉटस्पॉट चालू करो	switch|hotspot|on
+hi	ब्राइटनेस कम करो	bright|down
+hi	टॉर्च बंद करो	torch|off
+hi	लाइट जलाओ	torch|on
+hi	लाइट ऑन करो	torch|on
+hi	फोन लॉक करो	lock
+hi	फोन अनलॉक करो	unlock
+hi	स्क्रीनशॉट लो	screenshot
+hi	मेरा फोन कहाँ है	ring
+hi	मैं कहाँ हूँ	here
+hi	पास में हॉस्पिटल कहाँ है	near|हॉस्पिटल
+hi	चारमीनार का रास्ता दिखाओ	navigate|चारमीनार
+hi	चारमीनार कैसे जाना है	navigate|चारमीनार
+hi	घर का रास्ता दिखाओ	navigate|home
+hi	एक जोक सुनाओ	-
+hi	एक कहानी सुनाओ	-
+hi	प्रधानमंत्री कौन है	-
+hi	नोटिफिकेशन पढ़ो	read|
+hi	नोटिफिकेशन हटाओ	clearnotes
+hi	व्हाट्सएप के मैसेज पढ़ो	read|whatsapp
+hi	क्रिकेट का स्कोर क्या है	score|
+hi	हिंदी समाचार	news|
+hi	फिर से बोलो	again
+hi	ज़ोर से बोलो	volume|up
+hi	धीरे बोलो	volume|down
+hi	रुको	stop
+hi	बस	stop
+hi	सो जाओ	stop
+hi	अरिजीत सिंह के गाने चलाओ	play|अरिजीत सिंह
+hi	पुष्पा के गाने बजाओ	play|पुष्पा
+hi	किशोर कुमार के गाने प्ले करो	play|किशोर कुमार
+hi	अगला गाना	media|next
+hi	गाना बदलो	media|next
+hi	गाना बंद करो	media|pause
+hi	कोई फिल्मी गाना चलाओ	play|movie songs
+hi	फ्लिपकार्ट पर जूते दिखाओ	site|flipkart|जूते
+hi	अमेज़न पर मोबाइल ढूंढो	site|amazon|मोबाइल
+hi	इंस्टाग्राम खोलो	open|instagram
+hi	व्हाट्सएप खोलो	open|vhatsaep
+hi	सेटिंग्स खोलो	open|setings
+hi	वाईफाई सेटिंग्स खोलो	settings|wifi
+hi	ब्लूटूथ कनेक्ट करो	settings|bluetooth

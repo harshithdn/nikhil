@@ -33,6 +33,10 @@ public class Notes extends NotificationListenerService {
     if (m.reply == null) return false; Intent i = new Intent(); Bundle b = new Bundle(); for (RemoteInput r : m.reply.getRemoteInputs()) b.putCharSequence(r.getResultKey(), text); RemoteInput.addResultsToIntent(m.reply.getRemoteInputs(), i, b);
     try { m.reply.actionIntent.send(this, 0, i); return true; } catch (PendingIntent.CanceledException e) { return false; }
   }
+  /** Moves what plays now by so many seconds. False when that is not possible. */
+  static boolean seek(Context c, int by) {
+    if (!allowed(c)) return false; try { for (MediaController m : c.getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(c, Notes.class))) { PlaybackState p = m.getPlaybackState(); if (p == null || p.getState() != PlaybackState.STATE_PLAYING && p.getState() != PlaybackState.STATE_PAUSED || (p.getActions() & PlaybackState.ACTION_SEEK_TO) == 0) continue; long at = p.getPosition(); if (p.getState() == PlaybackState.STATE_PLAYING) at += (long) ((SystemClock.elapsedRealtime() - p.getLastPositionUpdateTime()) * p.getPlaybackSpeed()); m.getTransportControls().seekTo(Math.max(0, at + by * 1000L)); return true; } } catch (SecurityException e) { /* taken away again */ } return false;
+  }
   /** The song that plays now, "title by artist", or null. */
   static String playing(Context c) {
     if (!allowed(c)) return null; try { for (MediaController m : c.getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(c, Notes.class))) { MediaMetadata d = m.getMetadata(); if (d == null) continue; String t = d.getString(MediaMetadata.METADATA_KEY_TITLE), a = d.getString(MediaMetadata.METADATA_KEY_ARTIST); if (t != null && !t.isEmpty()) return a == null || a.isEmpty() ? t : t + " by " + a; } } catch (SecurityException e) { /* taken away again */ } return "";
