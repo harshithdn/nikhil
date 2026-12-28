@@ -1,0 +1,22 @@
+
+  static final class Found { final String word; final double like; Found(String w, double l) { word = w; like = l; } }
+  private static final class Word { String say; byte[] sound; float size; }
+  private static volatile Word[][] by; // sorted by the first sound
+  private static final String[] ALIKE = {"kgqh", "tdnl", "pbfvm", "cjs", "aeiouyhw", "rldn", "vbuo", "snh"}; // first sounds that are taken for each other
+  private static Word[][] by() {
+    if (by != null) return by; List<List<Word>> l = new ArrayList<>(); for (int i = 0; i < 26; i++) l.add(new ArrayList<>());
+    for (String x : ALL.split(" ")) { int k = x.indexOf(':'); Word w = new Word(); w.say = x.substring(0, k); w.sound = Guess.code(x.substring(k + 1)); w.size = Guess.size(w.sound); l.get(x.charAt(k + 1) - 'a').add(w); }
+    Word[][] a = new Word[26][]; for (int i = 0; i < 26; i++) a[i] = l.get(i).toArray(new Word[0]); by = a; return a;
+  }
+  static int count() { int n = 0; for (Word[] l : by()) n += l.length; return n; }
+  private static final Map<String, List<Found>> KNOWN = new HashMap<>();
+  /** At most three English words that sound like this one, the best first. r: a word in the spelling of Tongue.rough. */
+  static List<Found> near(String r) {
+    synchronized (KNOWN) { List<Found> k = KNOWN.get(r); if (k != null) return k; if (KNOWN.size() > 3000) KNOWN.clear(); } List<Found> out = new ArrayList<>();
+    if (!r.isEmpty() && r.matches("[a-z]{1,16}")) {
+      byte[] b = Guess.code(r.replaceAll("([bcdfgjklmnprstv])ya", "$1e")); float size = Guess.size(b); float[] p = new float[24]; StringBuilder first = new StringBuilder(r.substring(0, 1)); for (String g : ALIKE) if (g.indexOf(r.charAt(0)) >= 0) for (char c : g.toCharArray()) if (first.indexOf(String.valueOf(c)) < 0) first.append(c);
+      for (int i = 0; i < first.length(); i++) for (Word w : by()[first.charAt(i) - 'a']) { float m = Math.max(size, w.size); if (Math.abs(size - w.size) > .3f * m) continue; double v = 1 - Guess.far(b, w.sound, .27f * m, p) / m; if (v < .74) continue; int at = 0; boolean twice = false; for (Found f : out) twice |= f.word.equals(w.say); if (twice) continue; while (at < out.size() && out.get(at).like >= v) at++; if (at < 3) { out.add(at, new Found(w.say, v)); if (out.size() > 3) out.remove(3); } }
+    }
+    synchronized (KNOWN) { KNOWN.put(r, out); } return out;
+  }
+}

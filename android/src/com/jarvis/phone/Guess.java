@@ -29,20 +29,20 @@ final class Guess {
 
   // ---- how alike two sounds are ----
   static String sound(String t) { return Tongue.rough(t.replaceAll("(?i)\\b7\\b", "seven")).replace(" ", ""); }
-  private static final String[] NEAR = "kg35 td35 pb35 pf40 vb45 vf45 sc45 sj50 cj35 mn40 lr50 dr60 ln60 nr70 tk75 kp80 gd75 bd75 yi30 vu40 vo50 ei25 ae30 ao30 ou20 ai50 au45 eo45 iu60 ts60 cs45 ck75 gj60 tc55 dj60 lv75 vm70 bm65 dn65 hk70 hg75 hf60 hv70".split(" ");
+  private static final String[] NEAR = "kg35 td35 pb35 pf40 vb45 vf45 sc45 sj50 cj35 mn40 lr50 dr60 ln60 nr70 tk75 kp80 gd75 bd75 yi30 vu40 vo50 ei25 ae30 ao30 ou20 ai50 au45 eo45 iu60 ts60 cs45 ck75 gj60 tc55 dj60 lv75 vm70 bm65 dn65 hk70 hg75 hf60 hv70 wa0 wo0 wu20 we30 wi50".split(" ");
   private static final float[][] COST = new float[36][36]; private static final float[] GAP = new float[36];
   private static int at(char c) { return c >= 'a' && c <= 'z' ? c - 'a' : c >= '0' && c <= '9' ? 26 + c - '0' : 25; }
   static {
-    for (int i = 0; i < 36; i++) { char c = i < 26 ? (char) ('a' + i) : '0'; GAP[i] = "aeiou".indexOf(c) >= 0 ? .45f : c == 'h' ? .35f : c == 'y' || c == 'v' ? .6f : c == 'n' || c == 'm' || c == 'r' ? .75f : 1; }
+    for (int i = 0; i < 36; i++) { char c = i < 26 ? (char) ('a' + i) : '0'; GAP[i] = "aeiouw".indexOf(c) >= 0 ? .45f : c == 'h' ? .35f : c == 'y' || c == 'v' ? .6f : c == 'n' || c == 'm' || c == 'r' ? .75f : 1; }
     for (int i = 0; i < 36; i++) for (int j = 0; j < 36; j++) COST[i][j] = i == j ? 0 : i < 26 && j < 26 && "aeiou".indexOf('a' + i) >= 0 && "aeiou".indexOf('a' + j) >= 0 ? .5f : 1;
     for (String n : NEAR) { int a = at(n.charAt(0)), b = at(n.charAt(1)); COST[a][b] = COST[b][a] = Integer.parseInt(n.substring(2)) / 100f; }
   }
-  private static byte[] code(String a) { byte[] b = new byte[a.length()]; for (int i = 0; i < b.length; i++) b[i] = (byte) at(a.charAt(i)); return b; }
-  private static float size(byte[] a) { float s = 0; for (byte x : a) s += GAP[x]; return s; }
+  static byte[] code(String a) { byte[] b = new byte[a.length()]; for (int i = 0; i < b.length; i++) b[i] = (byte) at(a.charAt(i)); return b; }
+  static float size(byte[] a) { float s = 0; for (byte x : a) s += GAP[x]; return s; }
   /** 1 for the same sounds, 0 for nothing in common. */
   static double like(String a, String b) { byte[] x = code(a), y = code(b); float m = Math.max(size(x), size(y)); return m == 0 ? 0 : Math.max(0, 1 - far(x, y, 1e9f, new float[y.length + 1]) / m); }
   /** How far two sounds are apart. As soon as it is more than most, the rest does not matter. */
-  private static float far(byte[] a, byte[] b, float most, float[] p) {
+  static float far(byte[] a, byte[] b, float most, float[] p) {
     int m = b.length; p[0] = 0; for (int j = 1; j <= m; j++) p[j] = p[j - 1] + GAP[b[j - 1]];
     for (byte x : a) { float[] c = COST[x]; float gap = GAP[x], d = p[0], left = d + gap, least = left; p[0] = left; for (int j = 1; j <= m; j++) { int y = b[j - 1]; float o = p[j], v = o + gap, w = left + GAP[y], z = d + c[y]; if (w < v) v = w; if (z < v) v = z; p[j] = left = v; d = o; if (v < least) least = v; } if (least > most) return 1e6f; } return p[m];
   }

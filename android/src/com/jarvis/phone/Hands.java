@@ -249,6 +249,12 @@ public class Hands extends AccessibilityService {
     }
     return false;
   }
+  /** Presses the call button of the WhatsApp chat in front, after the spoken yes. Some versions first show a small menu, or ask once more. */
+  boolean ringUp(boolean video) throws InterruptedException {
+    boolean menu = false, rung = false; for (int go = 0; go < 24; go++) { Thread.sleep(300); if (!front().equals("com.whatsapp")) { if (rung) return true; continue; } AccessibilityNodeInfo exact = null, any = null, sure = null; for (AccessibilityNodeInfo n : all()) { if (!n.isVisibleToUser() || !n.isEnabled()) continue; String l = label(n).trim().toLowerCase(Locale.ROOT); if (l.matches(video ? "(?:start )?video call" : "(?:start )?(?:voice|audio) call")) exact = n; else if (l.matches("(?:start (?:a )?)?call|calls? menu|call options")) { if (String.valueOf(n.getClassName()).endsWith("Button") && !id(n).isEmpty() && id(n).contains("button1")) sure = n; else any = n; } }
+      if (rung) { if (sure != null) { click(sure); return true; } if (exact == null) return true; if (go > 20) return true; continue; } if (exact != null) { rung = click(exact); go = Math.max(go, 15); } else if (any != null && !menu) menu = click(any); } return rung;
+  }
+
   // ---- two apps at once ----
   private Rect divided() { for (AccessibilityWindowInfo w : getWindows()) if (w.getType() == AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER) { Rect b = new Rect(); w.getBoundsInScreen(b); return b; } return null; }
   /** Splits the screen: the app in front goes to the top and the next one that opens comes below. vivo phones ignore Android's own command for it and want three fingers that swipe up. */
@@ -278,7 +284,7 @@ public class Hands extends AccessibilityService {
   boolean edit(String what) throws InterruptedException {
     if (what.equals("hide")) { if (keyboard()) performGlobalAction(GLOBAL_ACTION_BACK); return true; } AccessibilityNodeInfo f = box(); if (f == null) return false; if (!f.isFocused()) { f.performAction(AccessibilityNodeInfo.ACTION_FOCUS); Thread.sleep(200); f.refresh(); } String t = written(f);
     switch (what) {
-      case "clear": return write(f, ""); case "word": return write(f, t.replaceFirst("\\s*\\S+\\s*$", "")); case "undo": return write(f, wiped); case "all": return mark(f, 0, t.length()); case "paste": return f.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+      case "clear": return write(f, ""); case "word": return write(f, t.replaceFirst("\\s*\\S+\\s*$", "")); case "undo": return write(f, wiped); case "all": return mark(f, 0, t.length()); case "paste": wiped = t; return f.performAction(AccessibilityNodeInfo.ACTION_PASTE);
       case "copy": case "cut": { int a = f.getTextSelectionStart(), b = f.getTextSelectionEnd(); boolean part = a >= 0 && b > a && b <= t.length(); if (t.isEmpty()) return false; getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", part ? t.substring(a, b) : t)); return what.equals("copy") || write(f, part ? t.substring(0, a) + t.substring(b) : ""); }
     } return false;
   }

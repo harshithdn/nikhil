@@ -6,12 +6,17 @@ import android.provider.ContactsContract.CommonDataKinds.Phone;
 import java.util.*;
 
 final class Apps {
+  private static volatile Map<String, String> known; private static volatile long at;
+  /** The apps on this phone. Asking the phone takes a moment, so the list is kept and looked up again behind your back. */
   static Map<String, String> all(Context c) {
+    Map<String, String> k = known; if (k == null) return look(c); long now = android.os.SystemClock.elapsedRealtime(); if (now - at > 20000) { at = now; Context a = c.getApplicationContext(); new Thread(() -> look(a), "apps").start(); } return k;
+  }
+  static Map<String, String> look(Context c) {
     Map<String, String> m = new TreeMap<>();
     PackageManager pm = c.getPackageManager();
     for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
       m.putIfAbsent(r.loadLabel(pm).toString(), r.activityInfo.packageName);
-    return m;
+    if (!m.isEmpty()) { known = Collections.unmodifiableMap(m); at = android.os.SystemClock.elapsedRealtime(); } return m;
   }
   static String describe(Context c, String pkg) {
     try { PackageManager pm = c.getPackageManager(); return pkg + " " + pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)); }

@@ -108,7 +108,7 @@ final class Tongue {
     boolean did = k.remove("DO"); if (!own) return null; if (from >= 0) {
       String what = String.join(" ", Arrays.copyOfRange(w, from, to + 1)); if (verb >= 0 && verb < from) return null; k.remove("FILL");
       if (only(k, "OPEN SHOW") || did && only(k, "START ON")) return new String[]{"open", bare(l, what)}; if (only(k, "MUSIC PLAY START ON") && k.contains("MUSIC") && kind(what) != null) return c("play", kind(what)); if (only(k, "MUSIC PLAY START ON") && k.contains("MUSIC") && k.size() > 1) return new String[]{"play", what};
-      if ((has(k, "UP") || has(k, "DOWN")) && only(k, "UP DOWN NUM") && Commands.like(rough(what), l.equals("hi") ? "avaj" : l.equals("kn") ? "saund" : "sound") >= 0.55) return c("volume", has(k, "UP") ? "up" : "down"); // पावर थोड़ी कम करो was आवाज़ थोड़ी कम करो
+      if ((has(k, "UP") || has(k, "DOWN")) && only(k, "UP DOWN NUM") && (Commands.like(rough(what), l.equals("hi") ? "avaj" : l.equals("kn") ? "saund" : "sound") >= 0.55 || rough(what).matches("sev[ae]n|s[oau]n?k[a-z]{0,5}|san|som|sam|s[ou]n|sand|sound|sound[a-z]"))) return c("volume", has(k, "UP") ? "up" : "down"); // पावर थोड़ी कम करो was आवाज़ थोड़ी कम करो
       if (k.size() == 1 && k.contains("CALL") && (did || has(k, "PLAY")) || only(k, "CALL PLAY") && k.size() == 2) return new String[]{"call", bare(l, what)}; return null;
     }
     boolean up = has(k, "UP") || has(k, "ABOVE"), down = has(k, "DOWN") || has(k, "BELOW");
@@ -221,31 +221,69 @@ final class Tongue {
   /** What each recogniser heard after the name. Some write the name as other words, such as "technical" or నీకు, and what the others wrote after it tells how much of a sentence that is. called: Nikhil knows by the sound that the phrase starts with its name. */
   static Map<String, List<String>> after(Map<String, List<String>> heard, boolean called) {
     boolean yes = called; for (String l : heard.keySet()) if (!heard.get(l).isEmpty() && plain(heard.get(l).get(0)).matches("(?:gugu?a?l|gogle).{3,}")) for (String o : heard.keySet()) if (!o.equals(l) && !heard.get(o).isEmpty() && Commands.like(plain(less(heard.get(l).get(0), 1)), plain(heard.get(o).get(0))) >= 0.7) yes = true; // the name often comes out as "google"
-    List<String> rest = new ArrayList<>(); for (List<String> l : heard.values()) for (int j = 0; j < l.size() && j < 3; j++) { String g = l.get(j); if (j == 0 && wake(g) > 0) yes = true; if (named(g)) rest.add(plain(wake(g) > 0 ? strip(g) : less(g, 1))); } if (!yes) return heard;
+    List<String> rest = new ArrayList<>(); for (List<String> l : heard.values()) for (int j = 0; j < l.size() && j < 3; j++) { String g = l.get(j); if (j == 0 && wake(g) > 0) yes = true; if (named(g)) rest.add(plain(wake(g) > 0 ? strip(g) : less(g, 1))); } if (!yes || rest.isEmpty()) { String core = core(heard); if (core != null) { yes = true; rest.add(core); } } if (!yes) return heard;
     Map<String, List<String>> out = new LinkedHashMap<>(); for (String l : heard.keySet()) { List<String> o = new ArrayList<>(); for (String g : heard.get(l)) {
-      String t = strip(g); if (wake(g) == 0) { int n = g.trim().split("\\s+").length, k = 0; double top = -1; if (rest.isEmpty()) { String x = plain(less(g, 0).split("\\s+")[0]); k = Commands.like(x, "nikil") >= 0.5 || x.matches("gugu?a?l|gogle") && (called || n > 2) ? 1 : 0; }
+      String t = strip(g); if (wake(g) == 0) { int n = g.trim().split("\\s+").length, k = 0; double top = -1; if (rest.isEmpty()) { String x = plain(less(g, 0).split("\\s+")[0]); k = Commands.like(x, "nikil") >= 0.5 || called && LIKE.matcher(x).matches() || x.matches("gugu?a?l|gogle") && (called || n > 2) ? 1 : 0; }
         else for (int i = 0; i <= Math.min(n, 2); i++) { String x = plain(less(g, i)); double v = 0; for (String r : rest) v = Math.max(v, r.isEmpty() && x.isEmpty() ? 1 : Commands.like(x, r)); if (v > top + (i == 0 ? 0 : 0.04)) { top = v; k = i; } } t = less(g, k); }
       if (!t.isEmpty() && !o.contains(t)) o.add(t); } if (!o.isEmpty()) out.put(l, o); }
     return out;
   }
+  /** What the recognisers wrote instead of the name in front of a command, in tests with the user's voice. */
+  private static final Pattern LIKE = Pattern.compile("(?:lit[ei]?l[ei]?|hotel|e?r?airtel|ertel|n[ei]k[iu]?|nikal|niklo?|te[ck]ni[ck]al|[ck]emi[ck]al|t[iy]pi[ck]al|gugu?a?l|dek[iu]e|lekin|e?akil|akele?|mi[kc]il|maikal|kati?l|ikada|ikd|ika|eke|[aei]t? ?v[ie]l|yu ?vil|ritel|[py]?en[ie]ke?l?)");
+  /** The words without the name, also when it came out as another word. */
+  static String bare(String t) { String x = strip(t).trim(); if (wake(t) > 0) return x; int k = x.indexOf(' '); return LIKE.matcher(plain(k < 0 ? x : x.substring(0, k))).matches() ? k < 0 ? "" : x.substring(k + 1) : x; }
+  /** A command that needs nothing more, so what stands in front of it is no part of it. */
+  private static boolean complete(String l, String t) { List<String[]> c = steps(l, t); if (c == null || c.size() != 1) return false; String[] s = c.get(0); return s[0].matches("play|media|volume|time|date|battery|home|back|torch|weather|news|score|scroll|recents|notifications|screenshot|lock|brief") && (s.length < 2 || s[1].isEmpty() || !s[0].equals("play")); }
+  /** Nobody wrote the name, but there is a complete command, and others wrote one or two words in front of it on which no two languages agree: "little play song", ఇక్కడ ప్లే సాంగ్ and "play song". Those words were the name. */
+  private static String core(Map<String, List<String>> heard) {
+    for (String l : heard.keySet()) for (int j = 0; j < heard.get(l).size() && j < 3; j++) { String g = heard.get(l).get(j).trim(); int n = g.split("\\s+").length; for (int k = 1; k <= 2 && n - k > 1; k++) { String rest = less(g, k); if (LIKE.matcher(plain(g.substring(0, g.length() - rest.length()))).matches() && complete(l, rest)) return plain(rest); } }
+    for (String l : heard.keySet()) for (int j = 0; j < heard.get(l).size() && j < 4; j++) {
+      String g = heard.get(l).get(j), r = plain(g), b = joined(g); int n = g.trim().split("\\s+").length; if (n < 2 || n > 6) continue; List<String> odd = new ArrayList<>(); boolean first = false;
+      for (String o : heard.keySet()) for (int i = 0; i < heard.get(o).size() && i < 4; i++) { String x = heard.get(o).get(i).trim(), y; int k = x.split("\\s+").length - n; if (k < 1 || k > 2) continue; y = less(x, k); if (Commands.like(plain(y), r) < .8 && Commands.like(joined(y), b) < .9) continue; first |= i == 0; odd.add(plain(x.substring(0, x.length() - y.length()))); }
+      if (!first || odd.size() == 1 && j > 0) continue; int most = 0; for (String x : odd) { int c = 0; for (String y : odd) if (Commands.like(x, y) >= .6) c++; most = Math.max(most, c); } if (odd.size() > 1 && most > odd.size() / 2) continue; // they agree, so it was a word
+      if (complete(l, g)) return r; }
+    return null;
+  }
   private static String less(String t, int k) { String[] w = t.trim().split("\\s+"); return k >= w.length ? "" : String.join(" ", Arrays.copyOfRange(w, k, w.length)); }
   /** The app that is meant, by its real name, or null. */
-  static String app(String want, Collection<String> names) { String a = Commands.best(want, names, 0.93); return a != null ? a : match(want, names); }
+  private static final Map<String, String> CALLED = new HashMap<>(); private static Collection<String> calledIn; private static int calledOf; // the same few names are asked again and again while you talk
+  static String app(String want, Collection<String> names) {
+    synchronized (CALLED) { if (calledIn != names || calledOf != names.size() || CALLED.size() > 400) { CALLED.clear(); calledIn = names; calledOf = names.size(); } if (CALLED.containsKey(want)) return CALLED.get(want); }
+    String a = Commands.best(want, names, 0.93); if (a == null) a = match(want, names); synchronized (CALLED) { if (calledIn == names) CALLED.put(want, a); } return a;
+  }
   /** Chooses between what each recogniser heard. now: the language of the last request. */
   static Said choose(Map<String, List<String>> heard, String now, Collection<String> names) { return choose(heard, now, names, false); }
   static Said choose(Map<String, List<String>> all, String now, Collection<String> names, boolean called) {
-    Map<String, List<String>> heard = after(all, called);
+    Map<String, List<String>> heard = hours(after(all, called));
     Said s = new Said(); double top = 0, best = -1, second = 0; Map<String, Double> score = new HashMap<>();
     for (String l : heard.keySet()) { List<String> h = heard.get(l); if (h.isEmpty() || h.get(0).trim().isEmpty()) continue; h = heard.put(l, better(l, h, names)) == null ? h : heard.get(l); String t = strip(h.get(0).trim()); s.all.put(l, t); boolean cmd = steps(l, t) != null; double f = cmd ? 1 : fit(l, t, names), v = Commands.squash(rough(t)).length() * (0.25 + 0.75 * f); score.put(l, v); top = Math.max(top, v); }
     for (String l : s.all.keySet()) { double v = score.get(l) + (l.equals(now) ? 1 : 0) + (l.equals("en") ? 0.5 : 0); if (v > best) { second = Math.max(second, best); best = v; s.lang = l; s.text = s.all.get(l); } else second = Math.max(second, v); }
-    double win = -1; for (String l : s.all.keySet()) if (score.get(l) >= 0.7 * top) { // a command only counts when no other language heard clearly more
+    double win = -1; String en0 = s.all.get("en"); boolean clear = en0 != null && en0.trim().split("\\s+").length > 2 && steps("en", en0) == null && fit("en", en0, names) >= .8; // good English that is no command: then the others, who heard nearly the same, are not to make one of it
+    for (String l : s.all.keySet()) if (score.get(l) >= 0.7 * top) { // a command only counts when no other language heard clearly more
       List<String> h = heard.get(l); String first = strip(h.get(0).trim()); int words = first.split("\\s+").length;
-      for (int j = 0; j < h.size(); j++) { String t = strip(h.get(j).trim()); if (j > 0 && t.split("\\s+").length < words) continue; List<String[]> c = steps(l, t); if (c == null) continue; boolean lost = false; for (String[] x : c) if (x[0].equals("open")) { String a = app(x[1], names); if (a != null) x[1] = a.toLowerCase(Locale.ROOT); else lost = true; } if (lost && !l.equals("en")) continue; double v = score.get(l) - (lost ? 3 : 0) + (l.equals(now) ? 1 : 0) + (l.equals("en") && !t.toLowerCase(Locale.ROOT).matches(".* open(?: it| please| now)*") && Commands.steps(t) != null ? 2 : 0) - j * 0.1; if (v > win) { win = v; s.steps = c; s.lang = l; s.text = t; } break; }
+      for (int j = 0; j < h.size(); j++) { String t = strip(h.get(j).trim()); if (j > 0 && t.split("\\s+").length < words) continue; List<String[]> c = steps(l, t); if (c == null || clear && !l.equals("en") && own(l, t) == null && Commands.like(rough(en0), rough(t)) >= .5) continue; boolean lost = false; for (String[] x : c) if (x[0].equals("open")) { String a = app(x[1], names); if (a != null) x[1] = a.toLowerCase(Locale.ROOT); else lost = true; } if (lost && !l.equals("en")) continue; double v = score.get(l) - (lost ? 3 : 0) + (l.equals(now) ? 1 : 0) + (l.equals("en") && !t.toLowerCase(Locale.ROOT).matches(".* open(?: it| please| now)*") && Commands.steps(t) != null ? 2 : 0) - j * 0.1; if (v > win) { win = v; s.steps = c; s.lang = l; s.text = t; } break; }
     }
+    if (s.steps != null && s.steps.size() == 1 && s.steps.get(0)[0].equals("open") && app(s.steps.get(0)[1], names) == null) { String[] a = rescue(heard, names); if (a != null) { s.steps = Collections.singletonList(c("open", a[1].toLowerCase(Locale.ROOT))); s.lang = a[0]; s.text = a[2]; } }
+    if (s.steps == null && !s.lang.equals("en") && s.text.trim().split("\\s+").length > 2 && fit(s.lang, s.text, names) < .5) { String e = meant(s.text); if (e != null) { s.lang = "en"; s.text = e; } } // no command, but plain English: Claude gets it in English and answers in English
     s.sure = s.steps != null || best > second * 1.35 && !s.text.isEmpty() && fit(s.lang, s.text, names) >= 0.4; if (s.lang.equals("en") && s.steps != null && Commands.steps(s.text) == null) for (String l : new String[]{"hi", "te", "kn"}) if (parse(l, s.text) != null) { s.lang = l; break; }
-    String en = s.steps != null && !s.lang.equals("en") && (s.steps.get(0)[0].equals("voice") || parse(s.lang, s.text) == null) ? english(s.text) : null; if (en != null) { s.lang = "en"; s.text = en; }
+    if (s.steps != null && !s.lang.equals("en")) { boolean own = !s.steps.get(0)[0].equals("voice") && extra(s.lang, s.text) == null && parse(s.lang, s.text) == null; String en = own || s.steps.get(0)[0].equals("voice") ? english(s.text) : null; if (en == null) { en = command(s.text); if (!own && !spoken(en)) en = null; } if (en != null) { List<String[]> c = Commands.steps(en); if (c != null && c.get(0)[0].equals(s.steps.get(0)[0])) { s.lang = "en"; s.text = en; if (!c.get(0)[0].equals("open")) s.steps = c; } } }
     if (s.steps != null) for (String[] c : s.steps) if (c[0].matches("play|songs") && c.length > 1 && !c[1].isEmpty()) c[1] = vote(c[1], s.lang, s.all); return s;
   }
+  private static final Pattern TIME = Pattern.compile("(?<![\\d:.])(\\d{1,2})[:.](\\d{2})(?![\\d:.])"), LONE = Pattern.compile("(?<![\\d:.])(?<!\\d )(\\d{2})(?![\\d:.%])");
+  /** One of them wrote "30 in the morning", another one 6:30: then only the hour was swallowed. */
+  static Map<String, List<String>> hours(Map<String, List<String>> heard) {
+    Map<String, String> full = new HashMap<>(); for (List<String> h : heard.values()) for (String x : h) for (Matcher m = TIME.matcher(x); m.find(); ) { String y = m.group(1) + ":" + m.group(2), old = full.get(m.group(2)); full.put(m.group(2), old == null || old.equals(y) ? y : "?"); }
+    if (!full.isEmpty()) for (List<String> h : heard.values()) for (int i = 0; i < h.size(); i++) { String x = h.get(i); if (TIME.matcher(x).find()) continue; Matcher m = LONE.matcher(x); String y = m.find() ? full.get(m.group(1)) : null; if (y != null && !y.equals("?") && !m.group(1).equals("00")) h.set(i, x.substring(0, m.start()) + y + x.substring(m.end())); }
+    return heard;
+  }
+  /** Somebody wrote "open site", but another one ಯೂಟ್ಯೂಬ್ ಓಪನ್ ಸೈನಿ: that has an app in it. Language, app and words, or null when there is none, or more than one. */
+  private static String[] rescue(Map<String, List<String>> heard, Collection<String> names) {
+    String[] found = null; for (String l : heard.keySet()) for (String t : heard.get(l)) { String[] w = t.trim().split("\\s+"); if (w.length > 5) continue; boolean open = false; for (String x : w) open |= rough(x).matches("op[ea]n|ofan|kol\\w{0,3}|ter[aiue]\\w{0,3}"); if (!open) continue;
+      for (int i = 0; i < w.length; i++) for (int k = 1; k <= 2 && i + k <= w.length; k++) { String x = String.join(" ", Arrays.copyOfRange(w, i, i + k)); if (bones(x).length() < 3) continue; String a = app(x, names); if (a == null) continue; if (found != null && !found[1].equals(a)) return null; if (found == null) found = new String[]{l, a, t}; } }
+    return found;
+  }
+  /** Is there an app with that name? */
+  static boolean lost(List<String[]> steps, Collection<String> names) { if (steps != null) for (String[] c : steps) if (c[0].equals("open") && c.length > 1 && app(c[1], names) == null && Commands.best(c[1], names, .72) == null) return true; return false; }
   /** The first guess, unless it is nonsense and another one is not: "inke diwali mein little" was "increase the volume a little". */
   private static List<String> better(String l, List<String> h, Collection<String> names) {
     if (h.size() < 2 || steps(l, h.get(0)) != null) return h; double f = fit(l, h.get(0), names); if (f >= 0.7) return h; int n = plain(h.get(0)).length(); for (int j = 1; j < h.size(); j++) if (fit(l, h.get(j), names) > f + 0.3 && plain(h.get(j)).length() > n * 0.6) { List<String> o = new ArrayList<>(h); o.add(0, o.remove(j)); return o; } return h;
@@ -260,30 +298,52 @@ final class Tongue {
   /** English also takes the other languages in English letters, such as "youtube kholo". */
   static List<String[]> steps(String l, String t) {
     if (l.equals("en")) { List<String[]> e = Commands.steps(t.toLowerCase(Locale.ROOT)); if (e != null) return e; for (String x : new String[]{"hi", "te", "kn"}) { String[] c = extra(x, t); if (c == null) c = more(x, t); if (c == null) c = More.other(x, t); if (c == null) c = parse(x, t); if (c == null) c = More.facts(x, t); if (c != null) return Collections.singletonList(c); } return null; }
-    String[] c = extra(l, t); if (c == null) c = more(l, t); if (c == null) c = More.other(l, t); if (c == null) c = parse(l, t); if (c == null) c = More.facts(l, t); if (c == null) { String e = english(t); if (e != null) c = Commands.parse(e); if (c == null && (e = inEnglish(t)) != null) c = Commands.parse(e); } if (c == null) { String[] w = t.trim().split("\\s+"); if (w.length > 1 && w.length < 5 && rough(w[0]).matches("op[ea]n|lanc")) c = c("open", less(t, 1)); } if (c != null && c[0].equals("play") && c.length > 1 && rough(c[1]).matches("(?:(?:yu|vil|vud|kud|kyan|kan|ken|plij|plis|pliz|mi|e|da|di|de|sam|somthing) ?)+")) c = c("play", ""); return c == null ? null : Collections.singletonList(c); // ఓపెన్ యూట్యూబ్, the English order. यू विल प्ले सॉन्ग is "you will play song"
+    String[] c = own(l, t); if (c == null) { String e = english(t); if (e != null) c = Commands.parse(e); if (c == null && (e = command(t)) != null) { List<String[]> k = Commands.steps(e); if (k != null) return k; } } if (c == null) { String[] w = t.trim().split("\\s+"); if (w.length > 1 && w.length < 5 && rough(w[0]).matches("op[ea]n|lanc")) c = c("open", less(t, 1)); } if (c != null && c[0].equals("play") && c.length > 1 && rough(c[1]).matches("(?:(?:yu|vil|vud|kud|kyan|kan|ken|plij|plis|pliz|mi|e|da|di|de|sam|somthing) ?)+")) c = c("play", ""); return c == null ? null : Collections.singletonList(c); // ఓపెన్ యూట్యూబ్, the English order. यू विल प्ले सॉन्ग is "you will play song"
   }
+  /** A command in that language itself, not English in its letters. */
+  private static String[] own(String l, String t) { String[] c = extra(l, t); if (c == null) c = more(l, t); if (c == null) c = More.other(l, t); if (c == null) c = parse(l, t); if (c == null) c = More.facts(l, t); return c; }
   private static final String[] FIXED = "go back|go home|scroll down|scroll up|swipe up|swipe down|next song|previous song|next video|play music|play some music|play the song|stop the music|pause the music|pause|volume up|volume down|turn up the volume|turn down the volume|mute|what time is it|what is the time|what is the date|battery|take a screenshot|screenshot|lock the phone|lock the screen|unlock|unlock the phone|unlock my phone|unlock my mobile|turn on the torch|turn off the torch|torch on|torch off|turn on the flashlight|turn off the flashlight|show notifications|open notifications|recent apps|change your voice|change the voice|stop|stop listening".split("\\|");
   /** An English command that only the other recognisers wrote down, in their own letters: गो बैक is "go back". */
   static String english(String t) {
     if (of(t).equals("en") || t.trim().split("\\s+").length > 6) return null; String b = joined(t), r = rough(t).replace(" ", ""), best = null; double top = 0;
     for (String x : FIXED) { double v = Commands.like(b, joined(x)), w = Commands.like(r, rough(x).replace(" ", "")); if ((v >= 0.85 && w >= 0.6 || v == 1 && w >= 0.5 && b.length() > 4) && v + w > top) { top = v + w; best = x; } } return best;
   }
-  /** English that a recogniser for another language wrote in its own letters, word by word: प्ले द नेक्स्ट सॉन्ग is "play the next song". Null unless every word is found. */
-  static String inEnglish(String t) {
-    if (of(t).equals("en")) return null; String[] w = t.trim().split("\\s+"); if (w.length < 2 || w.length > 12) return null; StringBuilder s = new StringBuilder();
-    for (String x : w) { String e = x.matches("[a-zA-Z0-9:]+") ? x.toLowerCase(Locale.ROOT) : SMALL.get(rough(x)); if (e == null) { String b = bones(x), r = rough(x); double top = 0; for (String[] v : VOCAB) { double p = Commands.like(b, v[1]), q = Commands.like(r, v[2]); if ((p >= 0.99 && q >= 0.45 || p >= 0.74 && q >= 0.7) && p + q > top) { top = p + q; e = v[0]; } } } if (e == null) return null; s.append(s.length() > 0 ? " " : "").append(e); }
-    return s.toString();
+  private static final Pattern FREE = Pattern.compile("(?:please |can you |could you )?(?:remind me (?:to|about)|search(?: for)?|play|call|message|open|google|find|text|navigate to)\\b.*");
+  /** English that a recogniser for another language wrote in its own letters, word by word: प्ले द नेक्स्ट सॉन्ग is "play the next song". The most likely sentence first, then others, because a "touch" may also be a torch. Empty when a word is no English at all. After a beginning such as "remind me to call" any word may follow. */
+  static List<String> inEnglish(String t) {
+    String of = of(t); if (of.equals("en")) return Collections.emptyList(); String[] w = t.trim().split("\\s+"); if (w.length < 2 || w.length > 14) return Collections.emptyList(); List<List<String>> each = new ArrayList<>(); StringBuilder s = new StringBuilder(); double sum = 0, all = 0; int odd = 0, strange = 0;
+    for (String x : w) {
+      List<String> c = new ArrayList<>(); String r = rough(x), small = SMALL.get(r); double v = 0, n = Math.max(1, r.length()); List<Words.Found> l = Words.near(r); double like = l.isEmpty() ? 0 : l.get(0).like; if (x.matches("[a-zA-Z0-9:]+")) { c.add(x.toLowerCase(Locale.ROOT)); v = 1; }
+      else { if (of.equals("hi") && r.matches("kal|hain?|men|ko|ka|ki|ke|kya|nahin?|aur|ye|vo|ta|ti|te|ab|bi|hi|pe|par") || of.equals("hi") && r.equals("se") && each.size() > 0 || small == null && (like < .85 && USUAL.get(of).contains(r) || like < .95 && native_(of, r))) { if (w.length > 5 && each.size() > 1 && ++strange < 2 && !r.equals("kal")) continue; return Collections.emptyList(); } // a word of that language: कल is tomorrow, not a call. In a long sentence one small word may be misheard: सेट एन अलार्म का 6:30
+        boolean free = FREE.matcher(s).matches(); if (small != null) { c.add(small); v = 1; } v = Math.max(v, like); if (free && v < .84) { c.add(latin(x).toLowerCase(Locale.ROOT)); if (v < .78) { odd++; v = .85; } } for (Words.Found f : l) if (f.like >= Math.max(.78, v - .1) && !c.contains(f.word)) c.add(f.word); }
+      if (c.isEmpty() || odd > (s.toString().matches("(?:please )?(?:call|message|open|text)\\b.*") ? 1 : 3)) return Collections.emptyList(); each.add(c); sum += v * n; all += n; s.append(s.length() > 0 ? " " : "").append(c.get(0));
+    }
+    if (sum / all < .86) return Collections.emptyList(); List<String> out = new ArrayList<>(); out.add(s.toString());
+    for (int k = 1; k < 4 && out.size() < 9; k++) for (int i = 0; i < each.size() && out.size() < 9; i++) if (each.get(i).size() > k) { StringBuilder b = new StringBuilder(); for (int m = 0; m < each.size(); m++) b.append(m > 0 ? " " : "").append(each.get(m).get(m == i ? k : 0)); out.add(b.toString()); }
+    return out;
   }
-  private static final Map<String, String> SMALL = new HashMap<>(); private static final List<String[]> VOCAB = new ArrayList<>();
-  static { for (String x : "d the,da the,di the,de the,ti the,ta the,e a,a a,an an,en an,in in,on on,an on,of off,af off,tu to,far for,for for,is is,ij is,it it,mi me,mai my,ap up,and and,end and,at at,ov of,af of,dis this,yur your,yor your,u you,ar are,vat what,vats what's,no no,yes yes,go go,gou go,inkrij increase,inkris increase,inkrej increase,dikrij decrease,dikris decrease,ridyus reduce,redyus reduce,ridus reduce,litil little,lital little,letil little,litl little,braitnes brightness,brait bright,lait light,nait night,sel cell,cenj change,ples place,mai my,vis voice,vays voice".split(",")) { String[] p = x.split(" "); if (!SMALL.containsKey(p[0])) SMALL.put(p[0], p[1]); }
-    for (String x : "play next previous song songs music video open close youtube whatsapp instagram camera settings chrome maps gallery phone screen home back scroll down turn volume sound increase decrease raise reduce little louder time date day today tomorrow weather battery set alarm timer reminder remind minutes minute hours hour seconds morning evening night call message torch light flashlight search google show notifications stop pause resume start change voice woman man girl take photo selfie picture screenshot lock unlock brightness bright wifi bluetooth hotspot read messages news cricket score shopping list add remove good some another first second last page mobile tell time now".split(" ")) VOCAB.add(new String[]{x, bones(x), rough(x)}); }
+  /** Is it a word of that language itself, not an English one it borrowed? */
+  private static boolean native_(String l, String r) { for (String[] x : WORDS.get(l)) if (Commands.is(r, x[1])) return true; return false; }
+  /** Plain English in foreign letters, such as टेल मी अ जोक, or null. */
+  static String meant(String t) {
+    double sum = 0, all = 0; for (String x : t.trim().split("\\s+")) { String r = rough(x); double n = Math.max(1, r.length()), v = x.matches("[a-zA-Z0-9:]+") || SMALL.containsKey(r) ? 1 : 0; for (Words.Found f : Words.near(r)) v = Math.max(v, f.like); sum += v * n; all += n; } if (sum / all < .9) return null; List<String> l = inEnglish(t); return l.isEmpty() || !spoken(l.get(0)) ? null : l.get(0);
+  }
+  private static final Map<String, String> SAID = new HashMap<>(); // the same guesses come again and again while you talk
+  /** The English command in these foreign letters, or null. */
+  static String command(String t) {
+    synchronized (SAID) { if (SAID.containsKey(t)) return SAID.get(t); if (SAID.size() > 600) SAID.clear(); } String best = null; for (String e : inEnglish(t)) if (Commands.steps(e) != null) { best = e; break; } synchronized (SAID) { SAID.put(t, best); } return best;
+  }
+  /** Is it English as people speak it, with its little words? యూట్యూబ్ ఓపెన్ could be any of the four languages. */
+  private static boolean spoken(String e) { return e != null && e.matches(".*\\b(?:the|what|what's|is|for|me|my|in|to|a|an|of|how|please|you|some|this|that|off)\\b.*") && e.trim().indexOf(' ') > 0; }
+  private static final Map<String, String> SMALL = new HashMap<>();
+  static { for (String x : "et at,ten ten,d the,da the,di the,de the,ti the,ta the,e a,a a,en an,in in,on on,an on,of off,af off,tu to,far for,for for,is is,ij is,it it,mi me,mai my,ap up,and and,end and,at at,ov of,af of,dis this,yur your,yor your,u you,ar are,vat what,vats what's,no no,yes yes,go go,gou go,inkrij increase,inkris increase,inkrej increase,dikrij decrease,dikris decrease,ridyus reduce,redyus reduce,ridus reduce,litil little,lital little,letil little,litl little,braitnes brightness,brait bright,lait light,nait night,sel cell,cenj change,ples place,mai my,vis voice,vays voice".split(",")) { String[] p = x.split(" "); if (!SMALL.containsKey(p[0])) SMALL.put(p[0], p[1]); } }
   private static String joined(String t) { StringBuilder s = new StringBuilder(); for (String w : t.trim().split("\\s+")) s.append(bones(w)); return s.toString(); }
 
   /** A sentence that clearly goes on, such as "open youtube and" or రేపు ఉదయం 6 గంటలకు. */
   static boolean goesOn(String g) {
     String t = strip(g).toLowerCase(Locale.ROOT); if (t.isEmpty()) return false; String l = of(t), w = t.substring(t.lastIndexOf(' ') + 1);
-    if (l.equals("en")) return w.matches("and|or|the|a|an|my|with|of|saying") && t.indexOf(' ') > 0 || w.matches("to|for|in|from|that|open|search|call|message|tell|send|then|at|about|play") && Commands.steps(t) == null || alarm(t) && When.find(t) == null;
-    return l.equals("te") ? w.matches("మరియు|చేసి|అని|ఒక|.{2,}(?:కు|కి|లో|తో|నుంచి|మీద)") : l.equals("kn") ? w.matches("ಮತ್ತು|ಅಂತ|ಒಂದು|.{2,}(?:ಗೆ|ಕ್ಕೆ|ಲ್ಲಿ|ಜೊತೆ)") : w.matches("और|को|का|की|के|में|पर|कि|एक|से|बजे");
+    if (l.equals("en")) return w.matches("and|or|the|a|an|my|with|of|saying") && t.indexOf(' ') > 0 || w.matches("to|for|in|from|that|open|search|call|message|tell|send|then|at|about|play") && Commands.steps(t) == null || w.matches("some|any|good|nice|new|latest|your|his|her") && t.matches("(?:play|put|find|show|search|open|get|give|sing|read|i want|can you|please)\\b.*") && Commands.steps(t) == null || w.equals("on") && t.matches("(?:please |can you )?(?:search|play|find|look|open|show|watch)\\b.*") && !t.matches("play on|(?:.* )?(?:turn|switch|light|torch|wi ?fi|bluetooth) on") || alarm(t) && When.find(t) == null; // "a new song on" waits for YouTube
+    return l.equals("te") ? w.matches("మరియు|చేసి|అని|ఒక|మంచి|ఏదైనా|ఏదో|కొత్త|నా|ఈ|ఆ|.{2,}(?:కు|కి|లో|తో|నుంచి|మీద)") : l.equals("kn") ? w.matches("ಮತ್ತು|ಅಂತ|ಒಂದು|ಒಂದ್|ಒಳ್ಳೆ|ಒಳ್ಳೆಯ|ಒಂದೊಳ್ಳೆ|ಯಾವುದಾದರೂ|ಯಾವ್ದಾದ್ರೂ|ಹೊಸ|ನನ್ನ|ಈ|ಆ|.{2,}(?:ಗೆ|ಕ್ಕೆ|ಲ್ಲಿ|ಜೊತೆ)") : w.matches("और|को|का|की|के|में|पर|कि|एक|से|बजे|कोई|अच्छा|अच्छी|अच्छे|नया|नई|नए|मेरा|मेरी|मेरे"); // "one good ..." waits for the song
   }
   private static boolean alarm(String t) { return t.matches("(?:set|put|keep|start|create|make|add)(?: (?:an?|the|my|one))? (?:alarm|timer|reminder)|remind me(?: to)?|wake me(?: up)?|alarm|timer"); }
   /** Half a sentence that is no request yet. It waits for the other half longer, so only the clear cases count. */

@@ -61,6 +61,7 @@ final class Commands {
       Matcher y = m("youtube for (.+)", m.group(1));
       return y != null ? c("search", y.group(1), "youtube") : c("search", m.group(1), m.group(2) != null ? "youtube" : "google");
     }
+    if (is(t, "(?:call|message|whatsapp)(?: to)? " + NOBODY)) return null;
     if ((m = m("call (.+)", t)) != null) return c("call", m.group(1));
     if ((m = m("tell (.+?) on whatsapp (?:that )?(.+)", t)) != null) return c("message", m.group(1), m.group(2));
     if ((m = m("(?:send )?(?:a )?(?:whatsapp )?(?:message|whatsapp)(?: to)? (.+?) (?:saying|that) (.+)", t)) != null) return c("message", m.group(1), m.group(2));
@@ -80,7 +81,7 @@ final class Commands {
     When w = When.find(t); if (timer) { if (w != null && w.span == 0) return null; Matcher n = m("(?:.* )?timer for (.+)", w == null ? t : w.rest); if (w == null && is(t, ".*\\d.*|.* (?:for|of) .*")) return null; return c("countdown", w == null ? "" : "" + w.span, n == null ? "" : n.group(1)); }
     String rest = (w == null ? t : w.rest).replaceAll("\\s+", " ").trim();
     if (remind) { String x = rest.replaceFirst("^(?:please )?(?:can you |could you |also )?(?:(?:set|make|create|add|put|give me)(?: (?:a|an|the|me|one))* remind(?:er|ers)|remind (?:me|us)|reminder)(?: (?:to|that|about|for|of|i have to|i need to|i should|saying))*", "").replaceFirst("(?: (?:at|on|in|to|for|and))+$", "").trim(); return c("remind", x, w == null ? "" : w.toString()); }
-    String label = rest.replaceFirst("^.*?(?:alarms?|wake (?:me|us)(?: up)?)\\b", "").replaceAll("^(?: (?:to|for|at|on|up|called|named|and|by|so))+", "").trim(); if (w == null && !is(t, "(?:please )?(?:set|make|create|add|put|keep|i (?:want|need))(?: (?:a|an|the|me|new|one))* alarm|wake me(?: up)?")) return null; return c("alarm", w == null ? "" : w.toString(), label);
+    String label = rest.replaceFirst("^.*?(?:alarms?|wake (?:me|us)(?: up)?)\\b", "").replaceAll("^(?: (?:to|for|at|on|up|called|named|and|by|so))+", "").trim(); if (w == null && !is(t, "(?:please )?(?:set|make|create|add|put|keep|i (?:want|need))(?: (?:a|an|the|me|new|one))* alarm|wake me(?: up)?")) return null; if (is(label, "\\d+")) return c("alarm", "", ""); return c("alarm", w == null ? "" : w.toString(), label); // "30 in the morning" is no time: ask
   }
   /** Brightness, lists, notes, sums, news, scores and other everyday things. */
   private static String[] things(String t) {
@@ -153,6 +154,8 @@ final class Commands {
     }
     return score >= min ? top : null;
   }
+  /** No name of a person: "whatsapp the" is something misheard. */
+  private static final String NOBODY = "(?:the|a|an|my|your|day|days|today|tomorrow|tonight|now|it|this|that|these|is|are|was|what|who|you|we|they|he|she|and|or|on|in|off|of|for|at|to|up|down|web|please|time|weather|something|someone|somebody|(?:brother|day|time|the|a) today)";
   static String squash(String s) { return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}0-9]", ""); }
   static double like(String a, String b) {
     if (a.isEmpty() || b.isEmpty()) return 0;
