@@ -97,14 +97,15 @@ public class JarvisService extends Service {
       File dir = new File(getFilesDir(), "model"), ok = new File(getFilesDir(), "model.ok");
       if (!ok.exists()) { status = "Setting up speech. This happens once."; copy("model", dir); ok.createNewFile(); }
       model = new Model(dir.getPath()); rec = new Recognizer(model, RATE);
+      match.known.addAll(Match.unpack(Brain.prefs(this).getString("sounds", ""))); match.wrong.addAll(Match.unpack(Brain.prefs(this).getString("wrong", ""))); match.limits();
       mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, RATE * 16);
       ttsReady.await(8, TimeUnit.SECONDS); int old = Brain.prefs(this).getInt("who", 0); who = Math.min(WHO.length - 1, Brain.prefs(this).getInt("speaker", old == 1 ? 0 : old > 1 ? old + 4 : 5)); Tongue.woman = who < WOMEN; tongue = Brain.prefs(this).getString("tongue", "en"); recent = Brain.prefs(this).getString("recent", tongue + ",en,te,kn,hi"); voice(tts, "en"); for (String x : langs()) if (!x.equals("en")) { warm(x); break; }
       open.add("Nikhil"); open.addAll(Apps.all(this).keySet()); hints.addAll(open);
       if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) for (String n : Apps.contacts(this).keySet()) if (hints.size() < 400) hints.add(n);
       hand.submit(() -> Brain.start(this)); if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(mic.getAudioSessionId()); note("echo canceller " + (echo != null)); mic.startRecording(); if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IOException("microphone did not start");
-      languages(); buds = new Buds(this, mic); me = this; if (android.util.Log.isLoggable("Jarvis", android.util.Log.DEBUG) && new File(getExternalFilesDir(null), "probe.txt").exists()) Probe.run(this, tts, speaking, new File(getExternalFilesDir(null), "probe.txt")); loader.execute(() -> tell(Tongue.say(tongue, "Nikhil is ready."))); // it listens already while it says so
+      languages(); buds = new Buds(this, mic); me = this; loader.execute(() -> tell(Tongue.say(tongue, "Nikhil is ready."))); // it listens already while it says so
       while (!stop) {
-        if (teach > 0) { lesson(); continue; }
+        if (teach > 0) { lesson(); continue; } if (jobs()) { File f = new File(getExternalFilesDir(null), "probe.txt"); short[] air = new short[RATE * 6]; mic.read(air, 0, air.length); try { Probe.run(this, tts, speaking, f, air); } finally { f.delete(); } continue; }
         if (!busy()) { status = awake ? "I'm listening" : "Say \"Nikhil\""; mode = awake ? 2 : 1; }
         justWoke = false; String t = listen(); if (stop) break; if (t == null) continue;
         hear(t);
@@ -146,17 +147,27 @@ public class JarvisService extends Service {
   private boolean busy() { Future<?> t = task; return t != null && !t.isDone(); }
   private boolean on() { return awake || asking != null || busy(); }
   private volatile int strays; private volatile long fuse; // strays: how much was heard since your last request that was not meant for Nikhil. fuse: until then it waits for a request, because it only heard something like its name
-  private void asleep(String why) { strays = 0; fuse = 0; awake = false; mode = 1; status = "Say \"Nikhil\""; heard = ""; hush(false); note("asleep, " + why); }
+  private final Clean clean = new Clean(.1); private final Match match = new Match(); private double sound = 9; private boolean taped; private float[][] named, once; private volatile float[][] bySound, missed; private volatile long missedAt; // sound: how close this phrase is to your examples. bySound: what woke it by its sound alone. named: the sound before the beep that answers it. taped: a test recording is in this phrase
+  private boolean jobs() { return android.util.Log.isLoggable("Jarvis", android.util.Log.DEBUG) && new File(getExternalFilesDir(null), "probe.txt").exists(); }
+  private void keepSounds() { Brain.prefs(this).edit().putString("sounds", Match.pack(match.known)).putString("wrong", Match.pack(match.wrong)).apply(); note("knows " + match.known.size() + " ways of its name, " + match.wrong.size() + " mistakes, limits " + String.format(Locale.ENGLISH, "%.2f and %.2f", match.strict, match.loose)); }
+  /** The recognisers wrote its name, so this is how it sounds. */
+  private void learn(float[][] x) { bySound = null; if (x == null || taped) return; double d = Match.nearest(match.known, x); if (match.known.size() > 2 && (d > .6 || d < .08)) return; match.learn(x); keepSounds(); }
+  /** You said something short, it did not react, and then you tapped the button: that was probably its name. A sound unlike the others has to come twice. */
+  private void guess() {
+    float[][] x = missed; missed = null; if (x == null || SystemClock.elapsedRealtime() - missedAt > 6000) return; double d = Match.nearest(match.known, x); note("a tap after a sound it did not know, " + Math.round(d * 100));
+    if (d > .55) { float[][] o = once; once = x; if (o == null || Match.apart(o, Arrays.asList(x), 0, x.length) > .35) return; match.learn(o); } match.learn(x); keepSounds();
+  }
+  private void asleep(String why) { if (bySound != null) { match.mistake(bySound); bySound = null; keepSounds(); } strays = 0; fuse = 0; awake = false; mode = 1; status = "Say \"Nikhil\""; heard = ""; hush(false); note("asleep, " + why); }
   /** Something sounded like its name, but no good recogniser wrote it down. Who says only "Nikhil" waits for the beep and then talks, so it stays awake for a moment. */
   private void maybe() { fuse = SystemClock.elapsedRealtime() + (focus != null ? 6000 : 20000); if (peak > 0) { owner = peak; ownBuds = Buds.on; } heard = "Go ahead"; note("only something like its name, so it waits for a request"); }
   /** It listens until you say stop. Only when others talk near the phone, or a TV, and three sentences in a row were not for Nikhil, does it wait for its name again. */
   private void stray(int much) { if (awake && asking == null && (strays += much) >= 9) asleep("because others are talking"); }
   private void cancel() { Future<?> t = task; if (t != null) t.cancel(true); silence(); steer.clear(); asking = null; }
   /** The floating button: wakes Nikhil, or stops whatever it is doing. */
-  void tapped() { if (talking) silence(); if (busy()) { cancel(); heard = "Stopped"; beep(false); } else { awake = !awake; strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); owner = 0; heard = awake ? "Go ahead" : ""; beep(awake); } if (!busy()) mode = awake ? 2 : 1; }
+  void tapped() { if (talking) silence(); if (busy()) { cancel(); heard = "Stopped"; beep(false); } else { awake = !awake; if (awake) loader.execute(this::guess); strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); owner = 0; heard = awake ? "Go ahead" : ""; beep(awake); } if (!busy()) mode = awake ? 2 : 1; }
 
   /** The assistant button of your earbuds: holds the song, listens through them, and beeps when it does. */
-  void pressed() { if (busy() || talking || awake) { tapped(); return; } new Thread(() -> { hush(true); Buds b = buds; if (b != null) b.now(); owner = 0; strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); awake = true; mode = 2; heard = "Go ahead"; beep(true); }, "button").start(); }
+  void pressed() { if (busy() || talking || awake) { tapped(); return; } new Thread(() -> { guess(); hush(true); Buds b = buds; if (b != null) b.now(); owner = 0; strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); awake = true; mode = 2; heard = "Go ahead"; beep(true); }, "button").start(); }
 
   /** The languages you speak, the last one you used first. */
   List<String> langs() { List<String> all = new ArrayList<>(Arrays.asList(Brain.prefs(this).getString("langs", "en,te,kn,hi").split(","))), l = new ArrayList<>(); for (String x : recent.split(",")) if (all.remove(x)) l.add(x); l.addAll(all); return l; }
@@ -167,11 +178,13 @@ public class JarvisService extends Service {
 
   /** Asleep, and a phrase is over: did it start with the name? */
   private boolean called(String t, Ears e) throws Exception {
-    if (Tongue.wake(t) > 0) return true; boolean brief = last.length <= RATE * 3; if (e == null || e.near == null) return brief && justName("");
+    if (Tongue.wake(t) > 0) return true; boolean brief = last.length <= RATE * 3; if (brief && match.strict > 0) { sound = Math.min(sound, match.best()); if (sound <= match.strict) { note("it sounds like its name, " + Math.round(sound * 100)); bySound = taped ? null : match.take(); return true; } }
+    if (e == null || e.near == null) return brief && (sound <= match.loose || justName(""));
     e.end(); long until = SystemClock.elapsedRealtime() + (brief ? 2600 : 1200); // it needs a moment when it has not been used for a while
     while (!e.near.ready(50) && SystemClock.elapsedRealtime() < until) { String g = e.near.text(); if (g.indexOf(' ') > 0 && !near(g)) break; } // clearly something else
     List<String> l = e.near.heard(); for (String x : l) if (Tongue.wake(x) > 0 || learned(x)) return true;
-    return brief && justName(l.isEmpty() ? "" : l.get(0));
+    if (sound <= match.loose && (l.isEmpty() ? brief : like(l.get(0), .3))) { note("nobody heard another word, and it sounds like its name, " + Math.round(sound * 100)); bySound = taped ? null : match.take(); return true; }
+    if (brief && justName(l.isEmpty() ? "" : l.get(0))) return true; if (brief && !taped) { missed = match.take(); missedAt = SystemClock.elapsedRealtime(); } return false;
   }
   /** Does it start with something like the name? */
   static boolean near(String g) { return like(g, .5); }
@@ -199,6 +212,7 @@ public class JarvisService extends Service {
         if (w.length < 3 && !(s.sure && voiced * BLOCK > RATE * 1.3)) { if (!close) maybe(); return; } // that was only the name
         int k = w[0].equals("hey") ? 1 : 0; if (w.length > k + 1 && Commands.like(w[k], "nikhil") >= 0.4) t = String.join(" ", Arrays.copyOfRange(w, k + 1, w.length)); }
     }
+    if (woke && !box) { bySound = null; if (t.isEmpty()) learn(first ? named : match.take()); }
     if (t.isEmpty()) { if (woke && !rang && !busy()) { heard = "Go ahead"; beep(true); } return; } s.text = t; String[] c = s.steps != null && s.steps.size() == 1 ? s.steps.get(0) : null;
     if (!box && !woke && !first && asking == null && s.steps == null && peak < owner() * (t.split(" ").length < 3 ? 0.6 : 0.3)) { heard = ""; note("background voice, " + Math.round(peak) + " against " + Math.round(owner()) + ": " + t); stray(1); return; }
     if (asking != null) { heard = t; note("answer from " + s.all); asking.offer(s); return; }
@@ -215,7 +229,7 @@ public class JarvisService extends Service {
   private volatile long question = -99999; // when Nikhil last asked you something
   private boolean doubt; // Nikhil woke, but nobody heard its name clearly
   private String[] quick(String t) { String[] c = Commands.parse(Tongue.strip(t)); return simple(c) ? c : null; }
-  private void log(String t, String reply) { note("reply: " + reply); synchronized (history) { history.addFirst(new String[]{t, reply}); if (history.size() > 20) history.removeLast(); } turns++; }
+  private void log(String t, String reply) { float[][] x = bySound; if (x != null) learn(x); note("reply: " + reply); synchronized (history) { history.addFirst(new String[]{t, reply}); if (history.size() > 20) history.removeLast(); } turns++; }
 
   /** One request, start to finish, on its own thread so that you can interrupt or steer it. */
   private void run(Tongue.Said s) {
@@ -344,12 +358,12 @@ public class JarvisService extends Service {
   /** One phrase. Typed commands start with a tab. The microphone is never restarted. */
   private String listen() throws InterruptedException, IOException {
     short[] b = new short[BLOCK]; ArrayDeque<short[]> phrase = new ArrayDeque<>(); String part = ""; int n = 0, quiet = 0, same = 0, hits = 0, loud = 0;
-    rec.reset(); names().reset(); shut(); peak = smooth = 0; voiced = 0; boolean hint = false, long_ = false; long opened = 0, began = 0; int stir = 0, calm = 0; boolean rest = false; String kept = ""; long from = SystemClock.elapsedRealtime();
+    rec.reset(); names().reset(); shut(); match.reset(); sound = 9; taped = false; named = null; peak = smooth = 0; voiced = 0; boolean hint = false, long_ = false; long opened = 0, began = 0; int stir = 0, calm = 0; boolean rest = false; String kept = ""; long from = SystemClock.elapsedRealtime();
     while (!stop) {
       long at = SystemClock.elapsedRealtime(); if (talking) spoke = at; if (busy() || talking || asking != null || !part.isEmpty()) idle = at;
       if (focus != null && at - idle > 8000) { hush(false); awake = false; heard = ""; mode = 1; status = "Say \"Nikhil\""; }
       if (++beats % 33 == 0) {
-        if (beats % 330 == 0) { double top = 0; for (double x : levels) top = Math.max(top, x); note("loudness " + Math.round(floor) + " to " + Math.round(top) + (Buds.on ? ", earbuds" : "") + (awake ? ", awake" : "") + (rest ? ", resting" : "")); }
+        if (beats % 330 == 0) { double top = 0; for (double x : levels) top = Math.max(top, x); note("loudness " + Math.round(floor) + " to " + Math.round(top) + (Buds.on ? ", earbuds" : "") + (awake ? ", awake" : "") + (rest ? ", resting" : "") + ", steady noise up to 200, 500, 1000, 2000, 4000, 8000 Hz " + Arrays.toString(clean.bands())); }
         AudioManager am = getSystemService(AudioManager.class); boolean m = focus == null && !talking && at - spoke > 1500 && am.isMusicActive(), loudly = m && !buds.inEars(); int call = am.getMode();
         if (m != music) { music = m; note("music " + m); } if (loudly != noise) { noise = loudly; if (echo != null) try { echo.setEnabled(loudly); } catch (RuntimeException e) { echo = null; } }
         if (!talking && at - spoke > 1500) buds.tick(m || focus != null); calling = call == AudioManager.MODE_IN_CALL || call == AudioManager.MODE_IN_COMMUNICATION; if (calling) { awake = false; status = "You're in a call"; }
@@ -357,33 +371,35 @@ public class JarvisService extends Service {
         if (fuse > 0 && at > fuse && part.isEmpty() && ears == null && !busy() && !talking && asking == null) asleep("nobody asked for anything");
       }
       String box = typed.poll(); if (box != null) { last = new short[0]; return "\t" + box; }
-      if (teach > 0 && !lesson) return null; if (lesson && at - from > 12000 && voiced < 8) return null;
+      if (teach > 0 && !lesson || beats % 33 == 0 && !on() && !lesson && jobs()) return null; if (lesson && at - from > 12000 && voiced < 8) return null;
       if (feed == null) { feed = testClip(); fed = 0; if (feed != null) note("clip starts, " + feed.length * 1000 / RATE + " ms"); }
       int got = mic.read(b, 0, BLOCK); if (got < 0) throw new IOException("microphone " + got);
       if (got == 0) continue; if (calling) { shut(); phrase.clear(); rec.reset(); part = ""; level = 0; continue; } // your calls are not for Nikhil
+      if (feed != null && (talking || skip <= 0)) { taped = true; for (int i = 0; i < got && fed < feed.length; i++) b[i] = (short) Math.max(-32768, Math.min(32767, b[i] + feed[fed++])); if (fed >= feed.length) { feed = null; note("clip ends"); } } // a test recording, together with the real sound of the room
+      clean.run(b, got);
       if (talking || skip > 0) { // Nikhil's own voice is in the microphone now: only "stop" or the name counts
         rec.reset(); names().reset(); phrase.clear(); part = ""; shut(); loud = quiet = 0; level = .3f; if (!talking) { skip--; continue; }
-        if (feed != null) { for (int i = 0; i < got && fed < feed.length; i++) b[i] = (short) Math.max(-32768, Math.min(32767, b[i] + feed[fed++])); if (fed >= feed.length) { feed = null; note("clip ends"); } }
         String cut = interrupted(b, got); if (cut == null) continue; note("interrupted by " + cut); boolean name = cut.equals("name"); silence(); talking = false;
         if (name) { awake = true; heard = "Go ahead"; } else { cancel(); heard = "Stopped"; skip = RATE / BLOCK * 7 / 10; } beep(name); continue;
       }
-      if (feed != null) { int k = Math.min(got, feed.length - fed); Arrays.fill(b, (short) 0); System.arraycopy(feed, fed, b, 0, k); fed += k; if (fed >= feed.length) { feed = null; note("clip ends"); } }
       double e = 0; for (int i = 0; i < got; i++) e += b[i] * b[i]; e = Math.sqrt(e / got); level = (float) Math.min(1, e / 1500); smooth = smooth * .7 + e * .3; peak = Math.max(peak, smooth);
       levels[seen++ % 100] = e; if (seen >= 30 && seen % 10 == 0) { double[] q = Arrays.copyOf(levels, Math.min(seen, 100)); Arrays.sort(q); floor = q[q.length / 10]; }
-      boolean voice = e >= Math.max(60, floor * 2.2); quiet = voice ? 0 : quiet + 1; loud = voice ? loud + 1 : 0; if (voice) voiced++;
+      boolean voice = e >= Math.max(60, floor * 2.2); quiet = voice ? 0 : quiet + 1; loud = voice ? loud + 1 : 0; if (voice) voiced++; if (!rest) match.add(b, got);
       double top = 0; for (double x : levels) top = Math.max(top, x); float gain = (float) Math.max(1, Math.min(5, 1200 / Math.max(top, 1))); // lift a quiet or distant voice
       if (gain > 1.05f) for (int i = 0; i < got; i++) b[i] = (short) Math.max(-32768, Math.min(32767, b[i] * gain));
-      short[] copy = Arrays.copyOf(b, got); phrase.add(copy); int most = loud == 0 && part.isEmpty() && ears == null && kept.isEmpty() ? 34 : 700; while (phrase.size() > most) phrase.poll(); // it starts a second before your voice
-      stir = e >= Math.max(30, floor * 1.5) ? stir + 1 : 0; calm = stir > 1 ? 0 : calm + 1; boolean on = on();
-      if (rest) { if (stir < 2) continue; rest = false; phrase.pollLast(); for (short[] x : phrase) { if (!on) names().acceptWaveForm(x, x.length); rec.acceptWaveForm(x, x.length); } phrase.add(copy); } // something moves: they also get the second before it
+      short[] copy = Arrays.copyOf(b, got); phrase.add(copy); int most = loud == 0 && part.isEmpty() && ears == null && kept.isEmpty() ? 34 : 700; while (phrase.size() > most) phrase.poll(); if (most == 34) match.trim(110); // it starts a second before your voice
+      stir = e >= Math.max(45, floor * 1.7) ? stir + 1 : 0; calm = stir > 1 ? 0 : calm + 1; boolean on = on();
+      if (rest) { if (stir < 2) continue; rest = false; match.reset(); for (short[] x : phrase) match.add(x, x.length); phrase.pollLast(); for (short[] x : phrase) { if (!on) names().acceptWaveForm(x, x.length); rec.acceptWaveForm(x, x.length); } phrase.add(copy); } // something moves: they also get the second before it
       else if (calm > 60 && part.isEmpty() && kept.isEmpty() && ears == null && !justWoke && hits == 0) { rest = true; rec.reset(); names().reset(); hint = long_ = false; began = 0; voiced = 0; peak = smooth; continue; }
       if (began == 0 && loud >= 4) began = at; if (ears != null) { ears.put(copy); if (!on && at - opened > 6000) { shut(); long_ = true; } } // a long talk without the name in front is not for Nikhil
       else if ((loud >= 4 || !part.isEmpty()) && (on || !long_ && (hint || !noise && like(part, .4)))) { ears = new Ears(this, lang, expected()); opened = at; int skip = on && !justWoke ? 0 : phrase.size() - 90; for (short[] x : phrase) if (skip-- <= 0) ears.put(x); }
       if (on && ears != null && !ears.wide && (justWoke || asking != null || peak > owner() * .3)) widen(ears);
-      if (!on) { // asleep: only its name counts, and only this phone listens
+      if (!on && !lesson) { // asleep: only its name counts, and only this phone listens
         names().acceptWaveForm(b, got); boolean called = false; if (n % 3 == 0) { hits = mine(partial(names().getPartialResult())) ? hits + 1 : 0; hint |= hits > 0; if (ears != null && ears.near != null) { String x = ears.near.text(); called = Tongue.wake(x) > 0 || learned(x); } }
         if (hits == 2 && !called && !noise && began > 0 && at - began > 1600 && !near(ears == null || ears.near == null ? "" : ears.near.text())) hits = 0; // the name comes first; this was a word that sounds like it
-        if (hits == 2 || called) { awake = justWoke = true; strays = 0; fuse = 0; used = at; mode = 2; heard = "Go ahead"; beep(true); note(called ? "woke by its name" : "woke"); }
+        if (match.strict > 0 && voiced > 6 && voiced < 50 && (quiet == 5 || voice && voiced % 10 == 0)) { double d = match.best(); sound = Math.min(sound, d); hint |= sound <= match.loose; if (quiet == 5) note("sounds like its name: " + Math.round(d * 100) + " of " + Math.round(match.strict * 100)); }
+        boolean alike = sound <= match.strict; if (alike && hits != 2 && !called) { note("woke by its sound, " + Math.round(sound * 100)); bySound = taped ? null : match.take(); }
+        if (hits == 2 || called || alike) { named = taped || quiet < 3 ? null : match.take(); awake = justWoke = true; strays = 0; fuse = 0; used = at; mode = 2; heard = "Go ahead"; beep(true); if (!alike) note(called ? "woke by its name" : "woke"); }
       }
       boolean end = rec.acceptWaveForm(b, got); String t = null; String g = ears == null ? "" : ears.part(tongue);
       if (on && !g.isEmpty() && !busy()) heard = Tongue.strip(g);
@@ -396,8 +412,8 @@ public class JarvisService extends Service {
       }
       if (t == null && lesson && voiced >= 8 && quiet >= 24) t = text(rec.getFinalResult()); // whatever it was, it is how you say the name
       if (t == null) continue; t = (kept + t).trim();
-      if (!on && !justWoke) { // the phrase is over: a last instant check for the name on its own
-        String x = text(names().getFinalResult()); names().reset(); hits = 0; if (mine(x)) { awake = justWoke = true; strays = 0; fuse = 0; used = at; heard = "Go ahead"; beep(true); note("woke at end"); }
+      if (!on && !justWoke && !lesson) { // the phrase is over: a last instant check for the name on its own
+        String x = text(names().getFinalResult()); names().reset(); hits = 0; if (mine(x)) { named = taped ? null : match.take(); awake = justWoke = true; strays = 0; fuse = 0; used = at; heard = "Go ahead"; beep(true); note("woke at end"); }
       }
       if (!t.isEmpty() || justWoke || !g.isEmpty() || lesson && voiced >= 8) return keep(new ArrayList<>(phrase), t);
       shut(); part = ""; hint = long_ = false; began = 0; peak = smooth; voiced = 0; while (phrase.size() > 15) phrase.poll();
@@ -410,19 +426,19 @@ public class JarvisService extends Service {
   /** A complete simple command in any of the languages. */
   private boolean done(String g) { if (g.isEmpty()) return false; String x = Tongue.strip(g); List<String[]> s = Tongue.steps(Tongue.of(x), x); return s != null && s.size() == 1 && simple(s.get(0)); }
 
-  /** Learn how this user's "Nikhil" sounds to the detector: three tries, kept on the phone as a few words. */
+  /** Learn how you say "Nikhil": five times after a beep. Kept are how it sounds, and what the recognisers write for it. */
   private boolean lesson;
   private void lesson() throws Exception {
-    lesson = true; Set<String> got = new TreeSet<>(Brain.prefs(this).getStringSet("mine", new HashSet<>())); int good = 0; awake = false;
-    try { for (int i = 1; i <= 3 && !stop; i++) {
-      heard = "Say \"Nikhil\" (" + i + " of 3)"; say(i == 1 ? "Say Nikhil after the beep." : "Again."); beep(true); Thread.sleep(300); short[] old = new short[RATE]; while (mic.read(old, 0, old.length, AudioRecord.READ_NON_BLOCKING) > 0) { /* its own words */ } mode = 2; status = "Say \"Nikhil\" now";
-      justWoke = false; String t = listen(); awake = false; if (t == null) { note("lesson: nothing was said"); break; } if (last.length > RATE * 5) { note("lesson: too long, " + last.length / 16 + " ms: " + t); continue; }
-      names().reset(); names().acceptWaveForm(last, last.length); String x = text(names().getFinalResult()).replace("hey ", "").trim(), y = ""; Ears e = ears; ears = null; if (e == null) { e = new Ears(this, lang, expected()); e.put(last); } e.end(); if (e.near != null) { e.near.ready(3000); y = clean(e.near.text()); } e.drop(); note("lesson: " + t + " / " + x + " / " + y + ", loudness " + Math.round(peak) + (Buds.on ? " in the earbuds" : ""));
-      if (Tongue.wake(y) > 0) { good++; if (!x.isEmpty() && !Arrays.asList(NEAR).contains(x) && x.length() > 3 && !x.matches(COMMON)) got.add(x); continue; } if (y.length() > 3 && y.split(" ").length < 3 && Commands.like(Commands.squash(y), "nikhil") >= 0.3 && !y.matches(COMMON)) { got.add("=" + Tongue.rough(y)); good++; continue; }
-      if (Arrays.asList(NEAR).contains(x)) good++; else if (!x.isEmpty() && !x.matches(COMMON)) { got.add(x); good++; }
+    lesson = true; Set<String> got = new TreeSet<>(Brain.prefs(this).getStringSet("mine", new HashSet<>())); List<float[][]> mine = new ArrayList<>(), good = new ArrayList<>(); awake = false;
+    try { for (int i = 1; i <= 8 && mine.size() < 5 && !stop; i++) {
+      heard = "Say \"Nikhil\" (" + (mine.size() + 1) + " of 5)"; if (i == 1) say("Say Nikhil after each beep, five times, the way you always say it."); beep(true); Thread.sleep(350); short[] old = new short[RATE]; while (mic.read(old, 0, old.length, AudioRecord.READ_NON_BLOCKING) > 0) { /* its own words */ } mode = 2; status = "Say \"Nikhil\" now";
+      justWoke = false; String t = listen(); awake = false; if (t == null) { note("lesson: nothing was said"); break; } float[][] s = match.take(); note("lesson: loudness " + Math.round(peak) + (Buds.on ? " in the earbuds" : "") + ", " + (s == null ? "not one short word" : s.length * 10 + " ms, " + Math.round(Match.nearest(mine, s) * 100) + " from the others")); if (s == null) { shut(); continue; } mine.add(s);
+      names().reset(); names().acceptWaveForm(last, last.length); String x = text(names().getFinalResult()).replace("hey ", "").trim(), y = ""; Ears e = ears; ears = null; if (e == null) { e = new Ears(this, lang, expected()); e.put(last); } e.end(); if (e.near != null) { e.near.ready(1500); y = clean(e.near.text()); } e.drop(); note("lesson: " + t + " / " + x + " / " + y);
+      if (Tongue.wake(y) == 0 && y.length() > 3 && y.split(" ").length < 3 && Commands.like(Commands.squash(y), "nikhil") >= 0.3 && !y.matches(COMMON)) got.add("=" + Tongue.rough(y)); if (x.length() > 3 && !Arrays.asList(NEAR).contains(x) && !x.matches(COMMON)) got.add(x);
     } } finally { lesson = false; teach = 0; }
-    Brain.prefs(this).edit().putStringSet("mine", got).apply(); learned = got;
-    String m = good == 3 ? "Got it. I know how you say Nikhil." : good > 0 ? "I caught " + good + " of 3. Try once more a little closer." : "I couldn't hear that clearly. Try again a little closer."; log("Teach my voice", m); heard = m; say(m);
+    for (float[][] x : mine) if (Match.nearest(mine, x) < .55) good.add(x); // the others were something else
+    if (good.size() >= 3) { for (float[][] x : match.known) if (Match.nearest(good, x) > .5 || match.known.size() + good.size() > Match.MOST && match.known.indexOf(x) < match.known.size() + good.size() - Match.MOST) match.known.remove(x); match.known.addAll(good); match.wrong.removeIf(x -> Match.nearest(good, x) < match.loose); match.limits(); keepSounds(); Brain.prefs(this).edit().putStringSet("mine", got).apply(); learned = got; }
+    String m = good.size() >= 3 ? "Got it. I know how you say Nikhil." : mine.size() < 3 ? "I couldn't hear that clearly. Try again a little closer." : "That sounded different each time. Please try once more."; log("Teach my voice", m); heard = m; say(m);
   }
   private static final String COMMON = ".*(unk|hello|okay|yes|\\bno\\b|the\\b|\\bgo\\b|call|thank).*";
   /** Your own way of saying the name, as the phone's recogniser writes it. */

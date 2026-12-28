@@ -11,9 +11,9 @@ import org.vosk.Recognizer;
 /** Test aid, only in test mode over USB. Makes recordings with the phone's own Indian voices, silently, and measures what Nikhil hears in them.
  *  One job per line in probe.txt: clip|name|language|voice number|words, then wake|name (is its name caught?) or hear|name (which words and language?). */
 final class Probe {
-  static void run(JarvisService s, TextToSpeech tts, Map<String, CountDownLatch> speaking, File jobs) throws Exception {
+  static void run(JarvisService s, TextToSpeech tts, Map<String, CountDownLatch> speaking, File jobs, short[] air) throws Exception {
     File dir = jobs.getParentFile(); for (String line : Files.readAllLines(jobs.toPath())) { String[] p = line.split("\\|"); if (p[0].equals("voices")) { voices(tts); continue; } if (p[0].equals("speed")) { speed(s, tts, speaking); continue; } if (p.length < 2) continue; File f = new File(dir, "clip-" + p[1] + ".pcm");
-      try { if (p[0].equals("clip")) clip(s, tts, speaking, f, p); else if (f.exists() && p[0].equals("wake")) wake(s, p[1], read(f)); else if (f.exists() && p[0].equals("hear")) hear(s, p[1], read(f)); } catch (IOException | RuntimeException e) { JarvisService.note("probe " + line + " failed: " + e); } }
+      try { if (p[0].equals("clip")) clip(s, tts, speaking, f, p); else if (f.exists() && p[0].equals("wake")) wake(s, p[1], read(f)); else if (f.exists() && p[0].equals("hear")) hear(s, p[1], read(f)); else if (f.exists() && p.length > 3 && p[0].equals("room")) room(s, p, read(f), air); } catch (IOException | RuntimeException e) { JarvisService.note("probe " + line + " failed: " + e); } }
     JarvisService.voice(tts, "en"); JarvisService.note("probe finished");
   }
   /** How long does each voice take to start: again and again, after a change, and with an engine of its own? */
@@ -29,6 +29,12 @@ final class Probe {
     List<Voice> l = new ArrayList<>(); for (Voice v : tts.getVoices()) if (v.getLocale().equals(Locale.forLanguageTag(p[2] + "-IN"))) l.add(v); l.sort(Comparator.comparing(Voice::getName)); if (l.isEmpty()) return; tts.setVoice(l.get(Integer.parseInt(p[3]) % l.size()));
     File w = new File(s.getCacheDir(), "probe.wav"); CountDownLatch d = new CountDownLatch(1); speaking.put("probe", d); tts.synthesizeToFile(p[4], new Bundle(), w, "probe"); boolean ok = d.await(12, TimeUnit.SECONDS); speaking.remove("probe"); if (!ok || w.length() < 100) { JarvisService.note("probe no sound for " + p[1]); return; }
     short[] a = wav(w); w.delete(); ByteBuffer b = ByteBuffer.allocate(a.length * 2 + 24000).order(ByteOrder.LITTLE_ENDIAN); b.position(8000); for (short x : a) b.putShort((short) (x / 3)); Files.write(f.toPath(), b.array());
+  }
+  /** room|name|wake or hear|loudness: the same in the real noise of this room, first as the microphone gives it, then cleaned. A normal voice near the phone is about 500 loud. */
+  private static void room(JarvisService s, String[] p, short[] a, short[] air) throws Exception {
+    double top = 0; for (int i = 0; i + 480 <= a.length; i += 480) { double e = 0; for (int k = 0; k < 480; k++) e += a[i + k] * a[i + k]; top = Math.max(top, Math.sqrt(e / 480)); } double g = Integer.parseInt(p[3]) / Math.max(1, top); int lead = 40000; short[] x = new short[lead + a.length + 9600]; for (int i = 0; i < x.length; i++) x[i] = (short) Math.max(-32768, Math.min(32767, air[i % air.length] + (i >= lead && i < lead + a.length ? a[i - lead] * g : 0)));
+    short[] y = x.clone(), b = new short[480]; Clean c = new Clean(.1); for (int i = 0; i + 480 <= y.length; i += 480) { System.arraycopy(y, i, b, 0, 480); c.run(b, 480); System.arraycopy(b, 0, y, i, 480); } JarvisService.note("probe room noise by band " + Arrays.toString(c.bands()));
+    for (short[] z : new short[][]{x, y}) { z = Arrays.copyOfRange(z, lead - 16000, z.length); top = 0; for (int i = 16000; i + 480 <= z.length; i += 480) { double e = 0; for (int k = 0; k < 480; k++) e += z[i + k] * z[i + k]; top = Math.max(top, Math.sqrt(e / 480)); } for (int i = 0; i < z.length; i++) z[i] = (short) Math.max(-32768, Math.min(32767, z[i] * Math.max(1, Math.min(5, 1200 / top)))); String n = p[1] + " at " + p[3] + (z.length == 0 ? "" : ""); if (p[2].equals("wake")) wake(s, n, z); else hear(s, n, z); }
   }
   private static short[] read(File f) throws IOException { byte[] d = Files.readAllBytes(f.toPath()); short[] a = new short[d.length / 2]; ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(a); return a; }
   /** At the speed of real speech: when does each detector notice the name? */
