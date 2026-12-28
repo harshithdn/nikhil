@@ -1,11 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jarvis.phone" android:versionCode="33" android:versionName="7.2">
   <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.INTERNET"/>
-  <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS"/>
+  <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
   <uses-permission android:name="android.permission.READ_CONTACTS"/>
   <uses-permission android:name="android.permission.CALL_PHONE"/>
+  <uses-permission android:name="android.permission.READ_CALENDAR"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
@@ -23,13 +30,31 @@
       android:theme="@style/App">
     <activity android:name=".MainActivity" android:screenOrientation="portrait" android:configChanges="keyboard|keyboardHidden|screenSize|uiMode" android:windowSoftInputMode="adjustNothing" android:exported="true" android:launchMode="singleTask">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
     </activity>
     <activity android:name=".Back" android:exported="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
     <activity android:name=".Door" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:launchMode="singleInstance" android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
     <activity android:name=".Call" android:exported="true" android:excludeFromRecents="true" android:taskAffinity="" android:label="Nikhil" android:theme="@android:style/Theme.NoDisplay">
       <intent-filter><action android:name="android.intent.action.VOICE_COMMAND"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
       <intent-filter><action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
     </activity>
+    <activity android:name=".Ring" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:launchMode="singleInstance" android:showWhenLocked="true" android:turnScreenOn="true" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <receiver android:name=".Widget" android:exported="true" android:label="Nikhil">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
+    </receiver>
+    <service android:name=".Tile" android:exported="true" android:label="Nikhil" android:icon="@drawable/i_voice" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+      <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false"/>
+    </service>
+    <service android:name=".Bell" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+    <service android:name=".Notes" android:exported="true" android:label="Nikhil" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+    </service>
+    <receiver android:name=".Plan" android:exported="false">
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter>
+    </receiver>
     <service android:name=".JarvisService" android:exported="false" android:foregroundServiceType="microphone"/>
     <service android:name=".Hands" android:exported="true" android:label="Nikhil" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
       <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>

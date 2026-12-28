@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="plans" android:enabled="true" android:icon="@drawable/s_plans" android:shortcutShortLabel="@string/plans"><intent android:action="android.intent.action.VIEW" android:targetPackage="com.jarvis.phone" android:targetClass="com.jarvis.phone.MainActivity"><extra android:name="tab" android:value="plans"/></intent></shortcut>
+  <shortcut android:shortcutId="explore" android:enabled="true" android:icon="@drawable/s_explore" android:shortcutShortLabel="@string/explore"><intent android:action="android.intent.action.VIEW" android:targetPackage="com.jarvis.phone" android:targetClass="com.jarvis.phone.MainActivity"><extra android:name="tab" android:value="explore"/></intent></shortcut>
+  <shortcut android:shortcutId="teach" android:enabled="true" android:icon="@drawable/s_voice" android:shortcutShortLabel="@string/hearing"><intent android:action="android.intent.action.VIEW" android:targetPackage="com.jarvis.phone" android:targetClass="com.jarvis.phone.MainActivity"><extra android:name="page" android:value="hearing"/></intent></shortcut>
+</shortcuts>

@@ -6,7 +6,7 @@ import java.util.*;
 
 /** Earbuds and headsets. Nikhil hears you and talks to you through them. Bluetooth earbuds cannot play music and listen at the same time, so while something plays the phone's own microphone listens. */
 final class Buds {
-  static volatile boolean on; // their microphone is in use now
+  static volatile boolean on, may = true; // on: their microphone is in use now. may: you allow it under Settings
   private final AudioManager am; private final AudioRecord mic; private final Handler main = new Handler(Looper.getMainLooper()); private volatile AudioDeviceInfo buds; private volatile long quiet, wait, asked, button; private boolean checked, played;
   private final AudioDeviceCallback seen = new AudioDeviceCallback() { @Override public void onAudioDevicesAdded(AudioDeviceInfo[] a) { look(); } @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] a) { look(); } };
   private final AudioManager.AudioPlaybackCallback play = new AudioManager.AudioPlaybackCallback() { @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> l) {
@@ -20,7 +20,7 @@ final class Buds {
   boolean connected() { return buds != null; }
   /** Called about once a second. playing: music, a video or a held song. */
   synchronized void tick(boolean playing) {
-    long now = SystemClock.elapsedRealtime(); boolean pressed = now < button; if (playing && !pressed) { quiet = now; played = true; } AudioDeviceInfo b = buds; boolean want = b != null && am.getMode() == AudioManager.MODE_NORMAL && (pressed || now > wait && now - quiet > (played ? 6000 : 2500)); if (Build.VERSION.SDK_INT < 31) return; // a short pause between two videos is not worth switching
+    long now = SystemClock.elapsedRealtime(); boolean pressed = now < button; if (playing && !pressed) { quiet = now; played = true; } AudioDeviceInfo b = buds; boolean want = may && b != null && am.getMode() == AudioManager.MODE_NORMAL && (pressed || now > wait && now - quiet > (played ? 6000 : 2500)); if (Build.VERSION.SDK_INT < 31) return; // a short pause between two videos is not worth switching
     if (want && !on) {
       boolean ok = am.setCommunicationDevice(b); JarvisService.note("earbuds microphone asked: " + ok); if (!ok) { wait = now + 60000; return; } asked = now; checked = false; on = true;
       for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) if (d.getType() == b.getType()) mic.setPreferredDevice(d);

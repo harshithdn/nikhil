@@ -30,5 +30,10 @@ final class Apps {
     }
     return m;
   }
+  static final String VOICE = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call", VIDEO = "vnd.android.cursor.item/vnd.com.whatsapp.video.call";
+  /** WhatsApp puts its own call entries into your contacts. The number of the one for this person, or -1. */
+  static long whatsapp(Context c, String name, boolean video) {
+    try (Cursor q = c.getContentResolver().query(android.provider.ContactsContract.Data.CONTENT_URI, new String[]{android.provider.ContactsContract.Data._ID}, android.provider.ContactsContract.Data.DISPLAY_NAME + "=? AND " + android.provider.ContactsContract.Data.MIMETYPE + "=?", new String[]{name, video ? VIDEO : VOICE}, null)) { return q != null && q.moveToFirst() ? q.getLong(0) : -1; }
+  }
   static String tail(String n) { return n.length() > 10 ? n.substring(n.length() - 10) : n; }
 }

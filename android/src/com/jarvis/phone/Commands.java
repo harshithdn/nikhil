@@ -7,50 +7,56 @@ final class Commands {
   static final Pattern RISKY = Pattern.compile("\\b(send|pay|buy|order|purchase|checkout|call|delete|remove|post|publish|share|transfer|submit|confirm|install|uninstall|allow|accept|agree|log ?out|sign ?out|reset|erase)\\b", Pattern.CASE_INSENSITIVE);
   static final Pattern MONEY = Pattern.compile("bank|paytm|phonepe|paisa|passbook|wallet|\\bpay\\b|\\bupi\\b|\\bbhim\\b", Pattern.CASE_INSENSITIVE);
 
-  static String[] parse(String s) {
+  static String[] parse(String s) { // the same words come several times while you talk
+    String key = More.marked ? "#" + s : s; String[] c = DONE.get(key); if (c == null) { c = parse1(s); if (DONE.size() > 400) DONE.clear(); DONE.put(key, c == null ? NONE : c); } return c == NONE || c == null ? null : c.clone();
+  }
+  private static final Map<String, String[]> DONE = new java.util.concurrent.ConcurrentHashMap<>(); private static final String[] NONE = {};
+  private static String[] parse1(String s) {
     String t = " " + s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9' ]", " ") + " ";
-    t = t.replaceAll(" (please|can you|could you|on my phone|on the phone) ", " ").replaceAll("\\s+", " ").trim();
+    t = t.replaceAll("\\s+", " ").trim().replaceFirst("^(?:(?:please|kindly|can you|could you|will you|would you|you will|you can|i want you to|i would like you to|i'd like you to) )+", "").replaceFirst("(?: (?:please|on my phone|on the phone))+$", ""); // only around the request: "tell mom can you call me" keeps its words
     t = t.replaceAll("what's up|what's app|whats app|whats up|what sap", "whatsapp").replace("you tube", "youtube");
     Matcher m;
     if ((m = m("when i say (.+?) (?:then )?((?:open|turn|volume|torch|set|go|play|pause|next|mute|lock|search|scroll).+)", t)) != null) return c("routine", m.group(1).trim(), m.group(2));
-    if (t.matches("(what('s| is) the time|what time is it|time)( now)?")) return c("time");
-    if (t.matches("(what('s| is) (the|today's) date|what day is it|date)( today)?")) return c("date");
-    if (t.matches("(what('s| is) )?(the |my )?battery( level| percentage)?|how much battery.*")) return c("battery");
-    if (t.matches("stop|stop (listening|nikhil|now)|goodbye|good bye|go to sleep|that's all")) return c("stop");
+    if (is(t, "(what('s| is) the time|what time is it|time)( now)?")) return c("time");
+    if (is(t, "(what('s| is) (the|today's) date|what day is it|date)( today)?")) return c("date");
+    if (is(t, "(what('s| is) )?(the |my )?battery( level| percentage)?|how much battery.*")) return c("battery");
+    if (is(t, "stop|stop (listening|nikhil|now)|goodbye|good bye|go to sleep|that's all")) return c("stop");
     if ((m = m("(?:(?:use|try|i want|select|choose|(?:change|switch) to) )?(?:the )?voice (?:number )?(\\w+)", t)) != null && number(m.group(1)) > 0 && number(m.group(1)) < 9) return c("voice", "" + number(m.group(1)));
-    if (t.matches("(?:(?:use|try|i want|give me|(?:change|switch)(?: your voice| the voice)? to|(?:speak|talk) (?:in|with)) )?(?:a |the |your )?(?:soft|softer|gentle|sweet)(?: (?:woman|girl|lady|female)(?:'s)?)? voice|(?:speak|talk) (?:more )?(?:soft|softly|softer|gently)")) return c("voice", "soft");
-    if (t.matches("(?:change|switch) (?:your |the )?voice(?: again)?|(?:use |try |give me |i want )?(?:another|a different|a new|the next) voice")) return c("voice", "next");
-    if ((m = m("(?:(?:use|try|i want|give me|(?:change|switch)(?: your voice| the voice| it)? to|(?:speak|talk)(?: in| with| like)?) )?(?:a |an |the |your )?(?:(female|(?:woman|women|girl|lady)(?:'s|s)?)|(?:male|(?:man|men|boy)(?:'s|s)?))( voice)?", t)) != null && (m.group(2) != null || t.matches("(?:speak|talk) .*"))) return c("voice", m.group(1) != null ? "woman" : "man");
-    if (t.matches("(go )?(to )?(the )?home( screen)?")) return c("home");
-    if (t.matches("(go )?back")) return c("back");
-    if (t.matches("(show )?(the )?recent(s| apps)")) return c("recents");
-    if (t.matches("(show |open )?(the )?notifications?")) return c("notifications");
-    if (t.matches("(?:un|an|on|and|en) ?lock(?:ed)?(?: (?:it|(?:my |the |this )?(?:phone|mobile|screen|display|device)))?|(?:turn on|switch on|wake up|light up|wake)(?: my| the| this)? (?:phone|mobile|screen|display)|(?:phone|mobile|screen) unlock|open the lock")) return c("unlock");
-    if (t.matches("lock( it| screen| the screen| the phone| my phone)?")) return c("lock");
+    if (is(t, "(?:(?:use|try|i want|give me|(?:change|switch)(?: your voice| the voice)? to|(?:speak|talk) (?:in|with)) )?(?:a |the |your )?(?:soft|softer|gentle|sweet)(?: (?:woman|girl|lady|female)(?:'s)?)? voice|(?:speak|talk) (?:more )?(?:soft|softly|softer|gently)")) return c("voice", "soft");
+    if (is(t, "(?:change|switch) (?:your |the )?voice(?: again)?|(?:use |try |give me |i want )?(?:another|a different|a new|the next) voice")) return c("voice", "next");
+    if ((m = m("(?:(?:use|try|i want|give me|(?:change|switch)(?: your voice| the voice| it)? to|(?:speak|talk)(?: in| with| like)?) )?(?:a |an |the |your )?(?:(female|(?:woman|women|girl|lady)(?:'s|s)?)|(?:male|(?:man|men|boy)(?:'s|s)?))( voice)?", t)) != null && (m.group(2) != null || is(t, "(?:speak|talk) .*"))) return c("voice", m.group(1) != null ? "woman" : "man");
+    if (is(t, "(?:(?:go|come|take me|get)(?: back)? (?:to )?)?(?:the |my )?home(?: ?(?:screen|page))|(?:go |go back |come )?(?:to )?(?:the )?home|go to (?:the )?main screen|minimi[sz]e(?: (?:it|this|the app))?")) return c("home");
+    if (is(t, "(?:go |come |take me )?back(?: (?:one|a) (?:step|page|screen))?|go to the (?:previous|last) (?:screen|page)")) return c("back");
+    String[] k = clock(t); if (k != null) return k; k = More.english(s, t); if (k != null) return k; k = things(t); if (k != null) return k;
+    if (is(t, "(show )?(the )?recent(s| apps)")) return c("recents");
+    if (is(t, "(show |open )?(me )?(the |my )?notifications?")) return c("notifications");
+    if (is(t, "(?:un|an|on|and|en) ?lock(?:ed)?(?: (?:it|(?:my |the |this )?(?:phone|mobile|screen|display|device)))?|(?:turn on|switch on|wake up|light up|wake)(?: my| the| this)? (?:phone|mobile|screen|display)|(?:phone|mobile|screen) unlock|open the lock")) return c("unlock");
+    if (is(t, "lock( it| screen| the screen| the phone| my phone)?")) return c("lock");
     if ((m = m("(?:scroll|go|move|swipe)(?: the (?:page|screen))? (up|down|left|right)(?: (?:a )?(?:bit|little|more|again))*", t)) != null) { String d = m.group(1); return c("scroll", !t.startsWith("swipe") ? d : d.equals("up") ? "down" : d.equals("down") ? "up" : d.equals("left") ? "right" : "left"); }
     if ((m = m("(next|previous)(?: (?:reel|short|post|(status|story)))", t)) != null) return c("scroll", m.group(1).equals("next") ? m.group(2) != null ? "right" : "down" : m.group(2) != null ? "left" : "up");
-    if ((m = m("(?:turn )?(?:the )?volume (up|down)|turn (up|down) (?:the )?volume", t)) != null) return c("volume", m.group(1) != null ? m.group(1) : m.group(2));
-    if ((m = m("(?:set )?(?:the )?volume (?:to |at )?(\\d{1,3})(?: percent)?", t)) != null) return c("volume", m.group(1));
-    if (t.matches("(take (a )?)?screen ?shot")) return c("screenshot");
+    String few = "(?: (?:a )?(?:little|bit|lot|more|again|bit more|little more|little bit|please))*", vol = "(?:the |my |your )?(?:volume|sound|music|audio)";
+    if ((m = m("(?:turn |put |make )?" + vol + " (up|down|louder|lower|quieter|higher|softer)" + few + "|turn (up|down) " + vol + few + "|turn it (up|down)" + few, t)) != null) { String d = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3); return c("volume", is(d, "up|louder|higher") ? "up" : "down"); }
+    if ((m = m("(?:(increase|raise|boost)|decrease|reduce|lower) " + vol + few, t)) != null) return c("volume", m.group(1) != null ? "up" : "down"); if ((m = m("(?:make it |a (?:little|bit) |speak |talk )?(?:(louder|more loud)|quieter|lower|softer|less loud)" + few, t)) != null) return c("volume", m.group(1) != null ? "up" : "down");
+    if (is(t, "(?:full|max|maximum|highest) " + vol + "|" + vol + " (?:full|max|maximum)|(?:set |turn |put )" + vol + " (?:to |on |at )?(?:full|max|maximum)")) return c("volume", "100"); if (is(t, "(?:minimum|lowest|low|min) " + vol + "|" + vol + " (?:minimum|low)")) return c("volume", "15");
+    if ((m = m("(?:set |put |turn |increase |decrease |raise |lower |reduce |make )?" + vol + " (?:up to |down to |to |at )?(\\d{1,3})(?: percent)?", t)) != null) return c("volume", m.group(1));
+    if (is(t, "(take (a )?)?screen ?shot")) return c("screenshot");
     if ((m = m("(?:ask|as|asked) (?:claude|cloud|clyde|claud) (?:to |about |if |whether )?(.+)", t)) != null) return c("claude", m.group(1));
-    if (t.matches("forget everything")) return c("forget");
+    if (is(t, "forget everything")) return c("forget");
     if ((m = m("(?:navigate|take me|directions|show (?:me )?the way) to (.+)", t)) != null) return c("navigate", m.group(1));
     if ((m = m("remember (?:that )?(.+)", t)) != null) return c("remember", m.group(1));
-    if ((m = m("(?:(?:what|how)('s| is) the )?weather(?: today| now)?(?: (?:in|at) (.+?))?(?: today| now)?|(?:what's|how's) the weather(?: like)?(?: today)?", t)) != null) return c("weather", m.group(2) == null ? "" : m.group(2));
-    if ((m = m("(?:set )?(?:an )?alarm (?:for |at )?(\\d{1,2})(?: (\\d{2}))? ?(a ?m|p ?m)", t)) != null) { int h = Integer.parseInt(m.group(1)) % 12 + (m.group(3).startsWith("p") ? 12 : 0); return c("alarm", h + ":" + (m.group(2) == null ? "00" : m.group(2)), ""); }
-    if (t.matches("(un)?mute( the)?( volume| sound)?")) return c("volume", t.startsWith("un") ? "up" : "mute");
+    if ((m = m("(?:(?:what|how)('s| is) the )?weather(?: today| now)?(?: (?:in|at) (.+?))?(?: today| now)?|(?:what's|how's|what is|how is) the weather(?: like)?(?: today| now)?", t)) != null) return c("weather", m.group(2) == null ? "" : m.group(2));
+    if (is(t, "(un)?mute( the)?( volume| sound)?")) return c("volume", t.startsWith("un") ? "up" : "mute");
     String tune = "(?: (?:on|in|from) (?:my )?(?:vi ?tunes?|v ?tunes?|we tunes?|by tunes?|be tunes?|white tunes?))";
-    if (t.matches("(?:play|start|resume|continue|put on|turn on|open)(?: (?:some|the|my|a|any|me|last|same))*(?: (?:music|songs?|gaana|gana|gaane|gane))" + tune + "?(?: again| now)?|resume" + tune + "|(?:open|play|start|resume) (?:vi ?tunes?|v tunes?)(?: and (?:play|resume|start)(?: (?:the|my|some))?(?: (?:music|songs?))?)?|(?:gaana|gana|gaane|gane|music|songs?) (?:chalao|chala do|chalu karo|bajao|baja do|lagao|laga do|shuru karo|sunao|suna do|play karo)")) return c("play", "");
-    if (t.matches("(?:stop|pause|turn off|switch off|close)(?: (?:the|my|this|playing))*(?: (?:music|songs?|gaana|gana|vi ?tunes?))|(?:gaana|gana|gaane|gane|music|songs?) (?:band karo|band kar do|bandh karo|roko|rok do|stop karo)|stop playing")) return c("media", "pause");
+    if (is(t, "(?:play|start|resume|continue|put on|turn on|open)(?: (?:some|the|my|a|any|me|last|same))*(?: (?:music|songs?|gaana|gana|gaane|gane))" + tune + "?(?: again| now)?|(?:some|any|a|one)(?: more| good| nice| other)* (?:music|songs?|gaana|gana)|resume" + tune + "|(?:open|play|start|resume) (?:vi ?tunes?|v tunes?)(?: and (?:play|resume|start)(?: (?:the|my|some))?(?: (?:music|songs?))?)?|(?:gaana|gana|gaane|gane|music|songs?) (?:chalao|chala do|chalu karo|bajao|baja do|lagao|laga do|shuru karo|sunao|suna do|play karo)")) return c("play", "");
+    if (is(t, "(?:stop|pause|turn off|switch off|close)(?: (?:the|my|this|playing))*(?: (?:music|songs?|gaana|gana|vi ?tunes?))|(?:gaana|gana|gaane|gane|music|songs?) (?:band karo|band kar do|bandh karo|roko|rok do|stop karo)|stop playing")) return c("media", "pause");
     if ((m = m("(?:play |go to |skip to )?(?:the )?(next|previous) (?:song|music|track|one|gaana|gana)|(skip|agla|pichla)(?: (?:this|the))?(?: (?:song|track|gaana|gana))?(?: (?:chalao|bajao|lagao))?", t)) != null) return c("media", m.group(1) != null ? m.group(1) : m.group(2).equals("pichla") ? "previous" : "next");
-    if (!t.matches(".*\\b(youtube|spotify|video|jio|movie|film|first|second|third|fourth|fifth|this|that|these|it|one|top)\\b.*") && !t.contains(" and ")) {
+    if (!is(t, ".*\\b(youtube|spotify|video|jio|movie|film|first|second|third|fourth|fifth|this|that|these|it|one|top)\\b.*") && !t.contains(" and ")) {
       if ((m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any )?(?:songs?|music) (?:by|of|from|called|named) (.+?)" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any |my )?(.+? (?:songs?|music|gaana|gaane))" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (.+?)" + tune, t)) != null) return c("play", m.group(1));
     }
     Matcher last = m("(?!(?:is|are|was|why|what|when|how|who|which|where|can|could|do|does|did|keep|leave|not|don't)\\b)([\\p{L}\\p{M}\\d' ]{3,30}?) open(?: it| please| now)*", t); if (last != null && last.group(1).split(" ").length < 4) return c("open", last.group(1).replaceFirst("^(please|the|my) ", "")); // "youtube open", the Indian way
-    if (t.equals("resume")) return c("media", "play"); if (t.matches("(answer|pick up|attend|receive)( the| this)?( call| phone)|answer it")) return c("answer");
-    if ((m = m("(play|pause|next|previous)( the)?( music| song| video| track)?", t)) != null) return c("media", m.group(1));
+    if (t.equals("resume")) return c("media", "play"); if (is(t, "(answer|pick up|attend|receive)( the| this)?( call| phone)|answer it")) return c("answer");
+    if ((m = m("(play|pause|next|previous)(?:(?: the)?(?: music| song| video| track))?", t)) != null) return c("media", m.group(1));
     if ((m = m("(?:turn |switch )?(on|off)?\\s?(?:the )?(?:torch|flashlight|flash light)\\s?(on|off)?", t)) != null) return c("torch", "off".equals(m.group(1)) || "off".equals(m.group(2)) ? "off" : "on");
-    if ((m = m("(?:set )?(?:a )?timer (?:for )?(.+?) minutes?", t)) != null && number(m.group(1)) > 0) return c("timer", "" + number(m.group(1)));
     if ((m = m("(?:search|look up|google)(?: for)? (.+?)( on youtube)?", t)) != null) {
       Matcher y = m("youtube for (.+)", m.group(1));
       return y != null ? c("search", y.group(1), "youtube") : c("search", m.group(1), m.group(2) != null ? "youtube" : "google");
@@ -62,8 +68,43 @@ final class Commands {
     if ((m = m("(?:tap|press|click)(?: on)? (?!.* (?:and|then) )(.+)", t)) != null) return c("tap", m.group(1));
     if ((m = m("type (.+?)(?: (?:in|into|on) (?:the |this )?(?:(?:search|message|text|chat) ?)?(?:box|bar|field))?", t)) != null) return c("type", m.group(1));
     if ((m = m("(?:open|launch|start) (?:the )?(.+?)(?: app)?", t)) != null && !m.group(1).matches(".*\\b(and|then|on|in|for|my last|new|a)\\b.*")) return c("open", m.group(1));
-    return null;
+    return More.about(t);
   }
+
+  /** Alarms, timers and reminders, with the time said in any way. What is missing stays empty, and Nikhil asks for it. */
+  private static String[] clock(String t) {
+    boolean alarm = is(t, "(?:.* )?alarms?(?: .*)?|(?:.* )?wake (?:me|us)(?: up)?(?: .*)?"), timer = is(t, "(?:.* )?timers?(?: .*)?"), remind = is(t, "(?:.* )?remind(?:er|ers| me| us)(?: .*)?"); if (!alarm && !timer && !remind || is(t, "(?:what|why|how do|how to|who|open|play|search|google|does|did|is|are|can|have)\\b.*") && !is(t, "(?:what|when|how|do i|is there|are there).*(?:my|next|left|have|any).*")) return null; String all = "(?: (?:the|my|all|of|that|this|every|any))*";
+    if (is(t, "(?:cancel|stop|delete|remove|clear|turn off|switch off|end)" + all + " timers?|timer (?:off|stop|cancel)")) return c("countdown", "cancel", ""); if (is(t, "(?:how (?:much|long)|what).*timer.*|(?:check|show)" + all + " timers?")) return c("countdown", "left", "");
+    if (is(t, "(?:cancel|delete|remove|clear)" + all + " reminders?")) return c("remind", "cancel", ""); if (is(t, "(?:what|show|read|list|check|tell me|do i have).*reminders?.*")) return c("remind", "list", "");
+    if (is(t, "(?:turn off|switch off|cancel|delete|remove|stop|clear|disable)" + all + "(?: [\\w:. ]+)? alarms?(?: .*)?")) { When x = When.find(t); return c("alarm", "cancel", x == null || x.hour < 0 ? "" : x.hour % 12 + ":" + (x.minute < 10 ? "0" : "") + x.minute); } if (is(t, "(?:show|see|check|list|open)(?: me)?" + all + " alarms?.*|alarms?")) return c("alarm", "show", ""); if (is(t, "(?:when|what).*alarm.*")) return c("alarm", "next", "");
+    When w = When.find(t); if (timer) { if (w != null && w.span == 0) return null; Matcher n = m("(?:.* )?timer for (.+)", w == null ? t : w.rest); if (w == null && is(t, ".*\\d.*|.* (?:for|of) .*")) return null; return c("countdown", w == null ? "" : "" + w.span, n == null ? "" : n.group(1)); }
+    String rest = (w == null ? t : w.rest).replaceAll("\\s+", " ").trim();
+    if (remind) { String x = rest.replaceFirst("^(?:please )?(?:can you |could you |also )?(?:(?:set|make|create|add|put|give me)(?: (?:a|an|the|me|one))* remind(?:er|ers)|remind (?:me|us)|reminder)(?: (?:to|that|about|for|of|i have to|i need to|i should|saying))*", "").replaceFirst("(?: (?:at|on|in|to|for|and))+$", "").trim(); return c("remind", x, w == null ? "" : w.toString()); }
+    String label = rest.replaceFirst("^.*?(?:alarms?|wake (?:me|us)(?: up)?)\\b", "").replaceAll("^(?: (?:to|for|at|on|up|called|named|and|by|so))+", "").trim(); if (w == null && !is(t, "(?:please )?(?:set|make|create|add|put|keep|i (?:want|need))(?: (?:a|an|the|me|new|one))* alarm|wake me(?: up)?")) return null; return c("alarm", w == null ? "" : w.toString(), label);
+  }
+  /** Brightness, lists, notes, sums, news, scores and other everyday things. */
+  private static String[] things(String t) {
+    Matcher m; String few = "(?: (?:a )?(?:little|bit|lot|more|again|bit more|little more))*", light = "(?:the |my )?(?:screen |display )?brightness(?: of (?:the |my )?(?:screen|display|phone))?";
+    if ((m = m("(?:(increase|raise|boost)|decrease|reduce|lower) " + light + few + "|" + light + " (up|down)" + few + "|turn (up|down) " + light + few, t)) != null) return c("bright", m.group(1) != null || "up".equals(m.group(2)) || "up".equals(m.group(3)) ? "up" : "down"); if ((m = m("(?:make )?(?:the |my )?(?:screen|display|phone) (brighter|dimmer|darker)" + few + "|(?:make it )?(brighter|dimmer|darker)" + few, t)) != null) return c("bright", (m.group(1) + m.group(2)).contains("bright") ? "up" : "down");
+    if ((m = m("(?:set |put |increase |decrease |reduce |raise )?" + light + " (?:to |at )?(\\d{1,3})(?: percent)?", t)) != null) return c("bright", m.group(1)); if ((m = m("(?:(full|max|maximum)|(?:minimum|lowest|low)) " + light + "|" + light + " (?:(full|max|maximum)|(?:minimum|lowest|low))", t)) != null) return c("bright", m.group(1) != null || m.group(2) != null ? "100" : "5");
+    String on = "(?:(?:turn|switch|put) (on|off) (?:the |my )?(NAME)|(?:turn |switch |put )?(?:the |my )?(NAME) (on|off)|(enable|disable|activate|deactivate|start|stop|connect|disconnect) (?:the |my )?(NAME))", name = "wi ?fi|wife i|bluetooth|blue tooth|mobile data|data|internet|hotspot|hot spot|(?:air|aero)plane mode|flight mode|do not disturb|dnd|silent mode|vibration(?: mode)?|vibrate(?: mode)?|auto ?rotate|rotation|location|gps|battery saver|power saving(?: mode)?|low power mode|dark mode|night mode|eye protection|nfc";
+    if ((m = m(on.replace("NAME", name), t)) != null) { boolean off = "off".equals(m.group(1)) || "off".equals(m.group(4)) || m.group(5) != null && m.group(5).matches("disable|deactivate|stop|disconnect"); return c("switch", tile(m.group(2) != null ? m.group(2) : m.group(3) != null ? m.group(3) : m.group(6)), off ? "off" : "on"); }
+    if ((m = m("(?:put |set |keep |make )?(?:the |my )?(?:phone|mobile|it)? ?(?:on |to |in )?(silent|vibrate|vibration|ring|ringing|normal|general)(?: mode)?", t)) != null && !is(t, "ring|normal|general|it .*")) return c("ringer", m.group(1).startsWith("vib") ? "vibrate" : m.group(1).equals("silent") ? "silent" : "normal");
+    if (is(t, "(?:very )?good (?:morning|afternoon|evening)|(?:give me |tell me |start )?(?:my |the )?(?:morning|daily|day) (?:brief(?:ing)?|summary|update)|(?:what's|what is|how is|how does) my day(?: (?:like|look|looking|look like|looking like))?|brief me")) return c("brief");
+    if ((m = m("(?:add|put|write|include) (.+?) (?:to|in|on|into) (?:the |my |a )?(shopping|grocery|groceries|to ?do|todo)? ?list", t)) != null) return c("list", "add", m.group(1), m.group(2) == null || m.group(2).matches("shopping|grocer.*") ? "shopping" : "to do"); if ((m = m("(?:remove|delete|take|cross|strike) (.+?) (?:from|off) (?:the |my )?(shopping|grocery|groceries|to ?do|todo)? ?list", t)) != null) return c("list", "remove", m.group(1), m.group(2) == null || m.group(2).matches("shopping|grocer.*") ? "shopping" : "to do");
+    if ((m = m("(?:(?:what's|what is|what do i have|read|show|open|tell me|check|see)(?: me)?(?: what's| what is)?(?: on| in)? )?(?:the |my )(shopping|grocery|groceries|to ?do|todo) ?list", t)) != null) return c("list", "read", "", m.group(1).matches("shopping|grocer.*") ? "shopping" : "to do"); if ((m = m("(?:clear|empty|delete|erase) (?:the |my |all )*(shopping|grocery|to ?do|todo) ?list", t)) != null) return c("list", "clear", "", m.group(1).matches("shopping|grocer.*") ? "shopping" : "to do");
+    if ((m = m("(?:take|make|write|save|add|note)(?: down)?(?: a| this| the)? note(?: that| to| saying| about)? (.+)|note (?:down |that |this )+(.+)|write (?:this )?down(?: that)? (.+)", t)) != null) return c("list", "add", m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3), "notes"); if (is(t, "(?:read|show|open|what are|see|check)(?: me)? (?:all )?my notes")) return c("list", "read", "", "notes");
+    if (is(t, "(?:what's|what is|tell me|read|show me|give me|any)(?: me)?(?: the| today's| latest| some| new)* news(?: today| headlines)?|(?:the |today's |latest )*(?:news|headlines)(?: today| please)?")) return c("news", ""); if ((m = m("(?:what's|what is|tell me|read|give me|show me|any)(?: me)?(?: the| latest| some)* news (?:about|on|from|in|of) (.+)|(.+) news", t)) != null && !is(t, "(?:open|play|search|watch|turn|put|is|that|this|bad|good) .*")) return c("news", m.group(1) != null ? m.group(1) : m.group(2));
+    if (is(t, "(?:what's|what is|tell me|show me|show|give me|check)?(?: the)? ?(?:(?:live )?(?:cricket|match|ipl|india) )+scores?(?: now| today| please)?|(?:what's|what is) the score(?: now)?|cricket|live scores?")) return c("score", "");
+    if (is(t, "(?:where are you|where is my phone|where's my phone|find my phone|find phone|ring my phone|ring the phone|i (?:can't|cannot) find (?:my |the )?phone|i lost my phone)")) return c("ring");
+    if (is(t, "(?:how much )?(?:free |phone )?(?:storage|space|memory)(?: is)?(?: left| free| available| do i have)?(?: on my phone| in my phone)?")) return c("storage"); if (is(t, "(?:what|which) (?:song|music) (?:is )?(?:this|it|playing)(?: is| playing)?(?: now)?|(?:what's|what is|tell me)(?: the| this)? (?:song|music)(?: is)?(?: this| playing| it)?(?: now| playing)?(?: called)?|(?:what's|what is) playing(?: now)?|name of (?:this|the) song")) return c("playing"); if (is(t, "(?:i )?like (?:this|the|that) (?:song|music|track)|(?:add )?(?:this|the) song to (?:my )?(?:favou?rites|liked songs)")) return c("like"); if (is(t, "(?:repeat|loop) (?:this|the)?(?: ?same)? ?(?:song|music|track)|(?:repeat|loop)(?: mode)? on|play (?:this|the same)(?: song)? again(?: and again)?")) return c("loop");
+    if (is(t, "(?:read|check|show|tell me|what are|any|do i have)(?: me| out| any)*(?: my| the| new| latest| unread| all)* (?:notifications?|messages?|whats ?app(?: messages?)?|texts?|sms)(?: from today)?(?: please)?") && !is(t, "show.*notifications?")) return c("read", t.contains("whatsapp") || t.contains("whats app") ? "whatsapp" : is(t, ".*(?:sms|texts?)\\b.*") ? "sms" : t.contains("message") ? "messages" : ""); if (is(t, "who (?:messaged|texted|called|called me|messaged me|texted me)(?: me)?|any missed calls?|(?:do i have )?(?:any )?missed calls?|show (?:my )?missed calls?")) return c("read", t.contains("call") ? "calls" : "messages");
+    if ((m = m("(?:reply|answer|respond)(?: back)?(?: to (.+?))?(?: (?:saying|that|with) (.+))?", t)) != null && !is(t, "answer(?: (?:it|the call|the phone|this|call|phone))?|respond|reply .*(?:it|this)") && (t.startsWith("reply") || m.group(2) != null)) return c("reply", m.group(1) == null ? "" : m.group(1), m.group(2) == null ? "" : m.group(2)); if (is(t, "(?:reject|decline|cut|hang up|disconnect|end|ignore)(?: the| this| my)?(?: call| phone)?|hang up") && !t.equals("end") && !t.equals("cut") && !t.equals("ignore")) return c("reject");
+    if ((m = m("(?:take|click|capture|shoot)(?: me)?(?: a| my| the| one)?(?: (selfie|photo|picture|pic|snap|image|photograph))(?: (?:of me|of myself|with (?:the )?(front|back) camera))?", t)) != null) return c("photo", "selfie".equals(m.group(1)) || "front".equals(m.group(2)) || t.contains("of me") || t.contains("of myself") ? "front" : "back"); if (is(t, "(?:record|take|shoot|make)(?: a)? video|start (?:video )?recording(?: a)?(?: video)?")) return c("photo", "video");
+    String sum = Sum.of(t); if (sum != null) return c("sum", sum); if ((m = m("(?:what does |what's the meaning of |what is the meaning of |meaning of |define |the meaning of )(.+?)(?: means?)?", t)) != null && m.group(1).split(" ").length < 3 && !m.group(1).matches("this|that|it|life")) return c("meaning", m.group(1));
+    if (is(t, "(?:tell me |say |crack )?(?:a |another |one more )?(?:funny )?joke(?: please)?|make me laugh")) return null; if (is(t, "restart|repeat that|say (?:that|it) again|what did you say|repeat(?: it)?|come again|pardon")) return c("again"); return null;
+  }
+  private static String tile(String n) { return is(n, "wi ?fi|wife i") ? "wifi" : is(n, "blue ?tooth") ? "bluetooth" : is(n, "mobile data|data|internet") ? "data" : is(n, "hot ?spot") ? "hotspot" : is(n, "(?:air|aero)plane mode|flight mode") ? "airplane" : is(n, "do not disturb|dnd") ? "dnd" : n.startsWith("silent") ? "silent" : n.startsWith("vib") ? "vibrate" : is(n, "auto ?rotate|rotation") ? "rotation" : is(n, "location|gps") ? "location" : is(n, "battery saver|power.*|low power mode") ? "saver" : is(n, "dark mode|night mode") ? "dark" : n.equals("eye protection") ? "eye" : n; }
 
   /** A request made only of known commands, such as "open youtube and volume 40". Null when it needs the brain. */
   static List<String[]> steps(String t) {
@@ -134,6 +175,9 @@ final class Commands {
     }
     return n;
   }
-  private static Matcher m(String re, String t) { Matcher m = Pattern.compile(re).matcher(t); return m.matches() ? m : null; }
+  private static final Map<String, Pattern> KNOWN = new java.util.concurrent.ConcurrentHashMap<>(); // compiled once: that took most of the time after a sentence
+  static Matcher match(String re, String t) { Pattern p = KNOWN.get(re); if (p == null) KNOWN.put(re, p = Pattern.compile(re)); return p.matcher(t); }
+  static boolean is(String t, String re) { return match(re, t).matches(); }
+  static Matcher m(String re, String t) { Matcher m = match(re, t); return m.matches() ? m : null; }
   private static String[] c(String... a) { return a; }
 }

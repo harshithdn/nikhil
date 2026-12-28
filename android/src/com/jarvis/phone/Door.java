@@ -2,7 +2,7 @@ package com.jarvis.phone;
 import android.app.*;
 import android.os.*;
 
-/** Lights up the screen and brings up the phone's own unlock page. You unlock it yourself, with your finger, your face or your PIN. Nikhil never knows the PIN and never types it. */
+/** Lights up the screen and brings up the phone's own unlock page. You unlock it yourself, with your finger, your face or your PIN. Only when you have switched that on yourself does Nikhil type the PIN for you, see Latch. */
 public class Door extends Activity {
   static volatile boolean up; private boolean asked;
   @Override protected void onCreate(Bundle b) { super.onCreate(b); setShowWhenLocked(true); setTurnScreenOn(true); new Handler(getMainLooper()).postDelayed(this::finish, 20000); }
