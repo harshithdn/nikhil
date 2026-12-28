@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     list = column(); list.setPadding(dp(18), dp(6), dp(18), 0); list.setClipChildren(false); list.setClipToPadding(false); l.addView(list); l.setClipChildren(false); l.setClipToPadding(false);
     chat = column(); chat.setClipChildren(false); list.addView(chat); list.addView(head("Make it yours"), gap(18));
     list.addView(link("voice", "Teach Nikhil my voice", "So it wakes up better when you call it", () -> { if (JarvisService.running) { JarvisService.teach = 1; page.smoothScrollTo(0, 0); } else say("Switch Nikhil on first."); }), gap(10));
-    list.addView(link("music", "Nikhil's voice", "Choose a woman's or a man's voice and hear it", this::voices), gap(10));
+    list.addView(link("music", "Nikhil's voice", "Five soft ones and more. Tap one to hear it", this::voices), gap(10));
     list.addView(link("chat", "My languages", "Speak English, Telugu, Kannada or Hindi", this::languages), gap(10));
     list.addView(link("rules", "My rules for Nikhil", "How it should talk and work for you", () -> ask("My rules", "For example: answer in short sentences. Always use ViTune for songs.", Brain.prefs(this).getString("rules", ""), v -> Brain.prefs(this).edit().putString("rules", v.trim()).apply())), gap(10));
     list.addView(link("memory", "What Nikhil remembers", "Look at it, change it or clear it", () -> ask("Memory", "Edit or clear what Nikhil remembers.", Brain.prefs(this).getString("memory", ""), v -> Brain.prefs(this).edit().putString("memory", v.trim()).apply())), gap(10));
@@ -82,10 +82,11 @@ public class MainActivity extends Activity {
     LinearLayout c = new LinearLayout(this); c.setGravity(Gravity.CENTER_VERTICAL); c.setBackground(touch(new Glass(d, 24, VIOLET), 24)); c.setPadding(dp(10), dp(8), dp(16), dp(8)); View i = new View(this); i.setBackground(new Glass(d, 16, PINK, VIOLET, true, icon(pic))); c.addView(i, new LinearLayout.LayoutParams(dp(56), dp(56)));
     LinearLayout w = column(); w.setPadding(dp(10), 0, 0, 0); w.addView(text(t, 16, TEXT, true)); w.addView(text(why, 13, SOFT, false)); c.addView(w, new LinearLayout.LayoutParams(0, -2, 1)); c.setCameraDistance(3000 * d); press(c); c.setOnClickListener(v -> { buzz(v); go.run(); }); return c;
   }
-  /** Tap a voice to hear it. */
+  /** Tap a voice to hear it, in any of your languages. */
   private void voices() {
-    JarvisService s = JarvisService.me; if (s == null) { say("Switch Nikhil on first."); return; } int was = JarvisService.who;
-    new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Tap a voice to hear it").setSingleChoiceItems(JarvisService.WHO, was, (x, i) -> s.speaker(i, true)).setPositiveButton("Use this voice", null).setNegativeButton("Cancel", (x, w) -> s.speaker(was, false)).setOnCancelListener(x -> s.speaker(was, false)).show();
+    JarvisService s = JarvisService.me; if (s == null) { say("Switch Nikhil on first."); return; } int was = JarvisService.who; java.util.List<String> l = s.langs(); String[] at = {l.get(0)}; int[] now = {was};
+    AlertDialog box = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Tap a voice to hear it").setSingleChoiceItems(JarvisService.WHO, was, (x, i) -> s.speaker(now[0] = i, at[0])).setPositiveButton("Use this voice", null).setNegativeButton("Cancel", (x, w) -> s.speaker(was, null)).setNeutralButton("In " + Tongue.name(at[0]), null).show();
+    Button b = box.getButton(AlertDialog.BUTTON_NEUTRAL); if (l.size() < 2) b.setVisibility(View.GONE); b.setOnClickListener(v -> { at[0] = l.get((l.indexOf(at[0]) + 1) % l.size()); b.setText("In " + Tongue.name(at[0])); s.speaker(now[0], at[0]); });
   }
   private void languages() {
     String[] l = {"\u0C24\u0C46\u0C32\u0C41\u0C17\u0C41  Telugu", "\u0C95\u0CA8\u0CCD\u0CA8\u0CA1  Kannada", "\u0939\u093F\u0902\u0926\u0940  Hindi"}, k = {"te", "kn", "hi"}; String now = Brain.prefs(this).getString("langs", "en,te,kn,hi"); boolean[] on = new boolean[3]; for (int i = 0; i < 3; i++) on[i] = now.contains(k[i]);

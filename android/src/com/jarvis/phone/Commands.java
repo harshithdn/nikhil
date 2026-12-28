@@ -17,12 +17,15 @@ final class Commands {
     if (t.matches("(what('s| is) (the|today's) date|what day is it|date)( today)?")) return c("date");
     if (t.matches("(what('s| is) )?(the |my )?battery( level| percentage)?|how much battery.*")) return c("battery");
     if (t.matches("stop|stop (listening|nikhil|now)|goodbye|good bye|go to sleep|that's all")) return c("stop");
+    if ((m = m("(?:(?:use|try|i want|select|choose|(?:change|switch) to) )?(?:the )?voice (?:number )?(\\w+)", t)) != null && number(m.group(1)) > 0 && number(m.group(1)) < 9) return c("voice", "" + number(m.group(1)));
+    if (t.matches("(?:(?:use|try|i want|give me|(?:change|switch)(?: your voice| the voice)? to|(?:speak|talk) (?:in|with)) )?(?:a |the |your )?(?:soft|softer|gentle|sweet)(?: (?:woman|girl|lady|female)(?:'s)?)? voice|(?:speak|talk) (?:more )?(?:soft|softly|softer|gently)")) return c("voice", "soft");
     if (t.matches("(?:change|switch) (?:your |the )?voice(?: again)?|(?:use |try |give me |i want )?(?:another|a different|a new|the next) voice")) return c("voice", "next");
     if ((m = m("(?:(?:use|try|i want|give me|(?:change|switch)(?: your voice| the voice| it)? to|(?:speak|talk)(?: in| with| like)?) )?(?:a |an |the |your )?(?:(female|(?:woman|women|girl|lady)(?:'s|s)?)|(?:male|(?:man|men|boy)(?:'s|s)?))( voice)?", t)) != null && (m.group(2) != null || t.matches("(?:speak|talk) .*"))) return c("voice", m.group(1) != null ? "woman" : "man");
     if (t.matches("(go )?(to )?(the )?home( screen)?")) return c("home");
     if (t.matches("(go )?back")) return c("back");
     if (t.matches("(show )?(the )?recent(s| apps)")) return c("recents");
     if (t.matches("(show |open )?(the )?notifications?")) return c("notifications");
+    if (t.matches("(?:un|an|on|and|en) ?lock(?:ed)?(?: (?:it|(?:my |the |this )?(?:phone|mobile|screen|display|device)))?|(?:turn on|switch on|wake up|light up|wake)(?: my| the| this)? (?:phone|mobile|screen|display)|(?:phone|mobile|screen) unlock|open the lock")) return c("unlock");
     if (t.matches("lock( it| screen| the screen| the phone| my phone)?")) return c("lock");
     if ((m = m("(?:scroll|go|move|swipe)(?: the (?:page|screen))? (up|down|left|right)(?: (?:a )?(?:bit|little|more|again))*", t)) != null) { String d = m.group(1); return c("scroll", !t.startsWith("swipe") ? d : d.equals("up") ? "down" : d.equals("down") ? "up" : d.equals("left") ? "right" : "left"); }
     if ((m = m("(next|previous)(?: (?:reel|short|post|(status|story)))", t)) != null) return c("scroll", m.group(1).equals("next") ? m.group(2) != null ? "right" : "down" : m.group(2) != null ? "left" : "up");

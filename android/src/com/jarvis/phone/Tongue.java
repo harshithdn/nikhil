@@ -67,7 +67,7 @@ final class Tongue {
 
   // ---- words ----
   private static final String LOAN = "OPEN=op[ea]n;SHUT=klo[sj];PLAY=ple|pley|play;STOP=st[ao]p;PAUSE=p[ao]j|paus;NEXT=nekst|neks|next;PREV=pr[ie]viy?[aou]s|previous;MUSIC=my?u[sj]ik|music|s[ao]ng|s[ao]ngs;VOLUME=v[ao]l[iy]?um|volume|s[ao]u?nd|savund|sound;MUTE=my?ut|mute;TORCH=t[ao]rc|t[ao]rs|tac|flas|flasl[ai]+t|lait|light;ON=[ao]n;OFF=[ao]f;START=st[ao]rt|stat"
-      + ";TIME=t[ai]+m|taimu|time;DATE=det|date;BATTERY=b[y]?ai?t[ae]?r[iy]|c[ae]rj|c[ae]rjing|cargin?g?e?;BACK=by?ai?k;HOME=hom|home;SCROLL=s[kc]r[aou]l;SHOT=s[kc]rins[ao]t|s[ao]t;SCREEN=s[kc]rin;LOCK=l[ao]k;NOTIF=notifi[kc]\\w*;FILL=plij|plis|pliz|please|nikhil|nikil|hey|ok|oke";
+      + ";TIME=t[ai]+m|taimu|time;DATE=det|date;BATTERY=b[y]?ai?t[ae]?r[iy]|c[ae]rj|c[ae]rjing|cargin?g?e?;BACK=by?ai?k;HOME=hom|home;SCROLL=s[kc]r[aou]l;SHOT=s[kc]rins[ao]t|s[ao]t;SCREEN=s[kc]rin;UNLOCK=[aeu]n ?l[ao]k\\w*;LOCK=l[ao]k;NOTIF=notifi[kc]\\w*;FILL=plij|plis|pliz|please|nikhil|nikil|hey|ok|oke";
   private static final Map<String, String[][]> WORDS = new HashMap<>(); private static final Map<String, Set<String>> USUAL = new HashMap<>();
   private static String[][] table(String s) { String[] a = s.split(";"); String[][] o = new String[a.length][]; for (int i = 0; i < a.length; i++) o[i] = a[i].split("=", 2); return o; }
   private static void lang(String l, String own, String usual, String more) { WORDS.put(l, table(own)); Set<String> s = new HashSet<>(Arrays.asList(usual.split(" "))); for (String w : more.split(" ")) s.add(rough(w)); USUAL.put(l, s); }
@@ -107,7 +107,7 @@ final class Tongue {
     }
     boolean up = has(k, "UP") || has(k, "ABOVE"), down = has(k, "DOWN") || has(k, "BELOW");
     if (has(k, "TIME") && only(k, "TIME WHAT")) return c("time"); if ((has(k, "DATE") || has(k, "TODAY") && has(k, "DAY")) && only(k, "DATE DAY TODAY WHAT")) return c("date"); if (has(k, "BATTERY") && only(k, "BATTERY WHAT CALL")) return c("battery");
-    if (has(k, "SHOT") && only(k, "SHOT SCREEN OPEN TAKE")) return c("screenshot"); if (has(k, "LOCK") && only(k, "LOCK CALL SCREEN")) return c("lock"); if (has(k, "NOTIF") && only(k, "NOTIF SHOW OPEN")) return c("notifications");
+    if (has(k, "SHOT") && only(k, "SHOT SCREEN OPEN TAKE")) return c("screenshot"); if (has(k, "UNLOCK") && only(k, "UNLOCK CALL SCREEN OPEN") || has(k, "LOCK") && (has(k, "OPEN") || has(k, "TAKE")) && only(k, "LOCK OPEN TAKE CALL SCREEN")) return c("unlock"); if (has(k, "LOCK") && only(k, "LOCK CALL SCREEN")) return c("lock"); if (has(k, "NOTIF") && only(k, "NOTIF SHOW OPEN")) return c("notifications");
     if (has(k, "MUTE") && only(k, "MUTE VOLUME")) return c("volume", "mute"); if (has(k, "VOLUME") && !num.isEmpty() && only(k, "VOLUME NUM PLAY")) return c("volume", num); if (has(k, "VOLUME") && (up || down) && only(k, "VOLUME UP DOWN")) return c("volume", up ? "up" : "down");
     if (has(k, "TORCH") && only(k, "TORCH ON PLAY START OPEN") && k.size() > 1) return c("torch", "on"); if (has(k, "TORCH") && only(k, "TORCH OFF STOP SHUT")) return c("torch", k.size() > 1 ? "off" : "on");
     if (has(k, "NEXT") && only(k, "NEXT MUSIC PLAY")) return c("media", "next"); if (has(k, "PREV") && has(k, "MUSIC") && only(k, "PREV MUSIC PLAY")) return c("media", "previous");
@@ -179,7 +179,7 @@ final class Tongue {
     if (l.equals("en")) { List<String[]> e = Commands.steps(t.toLowerCase(Locale.ROOT)); if (e != null) return e; for (String x : new String[]{"hi", "te", "kn"}) { String[] c = parse(x, t); if (c != null) return Collections.singletonList(c); } return null; }
     String[] c = parse(l, t); if (c == null) { String e = english(t); if (e != null) c = Commands.parse(e); } return c == null ? null : Collections.singletonList(c);
   }
-  private static final String[] FIXED = "go back|go home|scroll down|scroll up|swipe up|swipe down|next song|previous song|next video|play music|play some music|play the song|stop the music|pause the music|pause|volume up|volume down|turn up the volume|turn down the volume|mute|what time is it|what is the time|what is the date|battery|take a screenshot|screenshot|lock the phone|lock the screen|turn on the torch|turn off the torch|torch on|torch off|turn on the flashlight|turn off the flashlight|show notifications|open notifications|recent apps|change your voice|change the voice|stop|stop listening".split("\\|");
+  private static final String[] FIXED = "go back|go home|scroll down|scroll up|swipe up|swipe down|next song|previous song|next video|play music|play some music|play the song|stop the music|pause the music|pause|volume up|volume down|turn up the volume|turn down the volume|mute|what time is it|what is the time|what is the date|battery|take a screenshot|screenshot|lock the phone|lock the screen|unlock|unlock the phone|unlock my phone|unlock my mobile|turn on the torch|turn off the torch|torch on|torch off|turn on the flashlight|turn off the flashlight|show notifications|open notifications|recent apps|change your voice|change the voice|stop|stop listening".split("\\|");
   /** An English command that only the other recognisers wrote down, in their own letters: गो बैक is "go back". */
   static String english(String t) {
     if (of(t).equals("en") || t.trim().split("\\s+").length > 6) return null; String b = joined(t), r = rough(t).replace(" ", ""), best = null; double top = 0;
@@ -188,6 +188,11 @@ final class Tongue {
   private static String joined(String t) { StringBuilder s = new StringBuilder(); for (String w : t.trim().split("\\s+")) s.append(bones(w)); return s.toString(); }
 
   // ---- answers ----
+  static volatile boolean woman = true; // the voice that speaks now
+  /** In Hindi a woman says कर रही हूँ of herself, not कर रहा हूँ. Telugu, Kannada and English make no difference. */
+  static String her(String t) { return t.replace("ूँगा", "ूँगी").replace("रहा हूँ", "रही हूँ").replace("रुक गया", "रुक गई").replace("नहीं पाया", "नहीं पाई").replace("नहीं रखता", "नहीं रखती").replace("सब भूल गया", "सब भूल गई"); }
+  /** A few words to try a voice with. */
+  static final String[] HELLO = {"Hi, I'm Nikhil. Tell me, what can I do for you?", "హాయ్, నేను నిఖిల్. చెప్పండి, మీకు ఏం చేసి పెట్టాలి?", "ಹಾಯ್, ನಾನು ನಿಖಿಲ್. ಹೇಳಿ, ನಿಮಗೆ ಏನು ಮಾಡಿಕೊಡಲಿ?", "हाय, मैं निखिल हूँ। बताइए, आपके लिए क्या करना है?"};
   private static final String[][] SAY = {
     {"Nikhil is ready\\.", "నిఖిల్ సిద్ధంగా ఉంది.", "ನಿಖಿಲ್ ಸಿದ್ಧವಾಗಿದೆ.", "निखिल तैयार है।"},
     {"Okay\\. Say Nikhil when you need me\\.", "సరే. కావాలంటే నిఖిల్ అని పిలవండి.", "ಸರಿ. ಬೇಕಾದಾಗ ನಿಖಿಲ್ ಅಂತ ಕರೆಯಿರಿ.", "ठीक है। ज़रूरत हो तो निखिल बोलिए।"},
@@ -213,10 +218,12 @@ final class Tongue {
     {"Tap (.+)\\? Yes or no\\?", "$1 నొక్కనా? అవునా, వద్దా?", "$1 ಒತ್ತಲಾ? ಹೌದಾ, ಬೇಡವಾ?", "$1 दबाऊँ? हाँ या नहीं?"},
     {"Press enter to send\\? Yes or no\\?", "పంపనా? అవునా, వద్దా?", "ಕಳಿಸಲಾ? ಹೌದಾ, ಬೇಡವಾ?", "भेज दूँ? हाँ या नहीं?"},
     {"Okay, I (?:won't|stopped there)\\.", "సరే, ఆపేశాను.", "ಸರಿ, ನಿಲ್ಲಿಸಿದೆ.", "ठीक है, रुक गया।"},
+    {"Please unlock your phone\\.", "ఫోన్ అన్‌లాక్ చేయండి.", "ಫೋನ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.", "फ़ोन अनलॉक कीजिए।"},
+    {"Okay, your phone is still locked\\.", "సరే, ఫోన్ ఇంకా లాక్‌లోనే ఉంది.", "ಸರಿ, ಫೋನ್ ಇನ್ನೂ ಲಾಕ್ ಆಗಿದೆ.", "ठीक है, फ़ोन अभी भी लॉक है।"},
+    {"Your phone is already unlocked\\.", "ఫోన్ ఇప్పటికే అన్‌లాక్‌లో ఉంది.", "ಫೋನ್ ಈಗಾಗಲೇ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ.", "फ़ोन पहले से अनलॉक है।"},
     {"Please unlock your phone first\\.", "ముందు ఫోన్ అన్‌లాక్ చేయండి.", "ಮೊದಲು ಫೋನ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.", "पहले फ़ोन अनलॉक कीजिए।"},
     {"Screen control is off\\..*", "స్క్రీన్ కంట్రోల్ ఆఫ్‌లో ఉంది. నిఖిల్ యాప్‌లో ఆన్ చేయండి.", "ಸ್ಕ್ರೀನ್ ಕಂಟ್ರೋಲ್ ಆಫ್ ಆಗಿದೆ. ನಿಖಿಲ್ ಆಪ್‌ನಲ್ಲಿ ಆನ್ ಮಾಡಿ.", "स्क्रीन कंट्रोल बंद है। निखिल ऐप में चालू कीजिए।"},
     {"Your phone switches off screen control in .*", "సెట్టింగ్స్, ప్లే స్టోర్, Termux లో ఫోన్ నన్ను ఆపేస్తుంది. బయటకు వచ్చి మళ్ళీ అడగండి.", "ಸೆಟ್ಟಿಂಗ್ಸ್, ಪ್ಲೇ ಸ್ಟೋರ್, Termux ನಲ್ಲಿ ಫೋನ್ ನನ್ನನ್ನು ನಿಲ್ಲಿಸುತ್ತೆ. ಹೊರಗೆ ಬಂದು ಮತ್ತೆ ಕೇಳಿ.", "सेटिंग्स, प्ले स्टोर और Termux में फ़ोन मुझे रोक देता है। बाहर आकर फिर पूछिए।"},
-    {"This is how I sound now\\.", "ఇప్పుడు నా గొంతు ఇలా ఉంటుంది.", "ಈಗ ನನ್ನ ಧ್ವನಿ ಹೀಗಿದೆ.", "अब मेरी आवाज़ ऐसी है।"},
     {"I'll remember that\\.", "గుర్తుపెట్టుకుంటాను.", "ನೆನಪಿಟ್ಟುಕೊಳ್ತೀನಿ.", "याद रखूँगा।"},
     {"I've forgotten everything .*", "మీరు గుర్తుపెట్టుకోమన్నవన్నీ మర్చిపోయాను.", "ನೆನಪಿಟ್ಟುಕೊಂಡಿದ್ದನ್ನೆಲ್ಲಾ ಮರೆತಿದ್ದೇನೆ.", "जो याद रखने को कहा था, सब भूल गया।"},
     {"I don't keep passwords, codes or long numbers\\.", "పాస్‌వర్డ్‌లు, కోడ్‌లు నేను గుర్తుపెట్టుకోను.", "ಪಾಸ್‌ವರ್ಡ್, ಕೋಡ್‌ಗಳನ್ನು ನಾನು ಇಟ್ಟುಕೊಳ್ಳಲ್ಲ.", "मैं पासवर्ड या कोड याद नहीं रखता।"},
@@ -232,6 +239,6 @@ final class Tongue {
   /** Nikhil's own fixed sentences in your language. Anything else stays as it is. */
   static String say(String l, String t) {
     int k = Arrays.asList(ALL).indexOf(l); if (k < 1 || !of(t).equals("en")) return t;
-    for (String[] x : SAY) { Matcher m = Pattern.compile(x[0], Pattern.DOTALL).matcher(t); if (m.matches()) return m.replaceFirst(x[k]); } return t;
+    for (String[] x : SAY) { Matcher m = Pattern.compile(x[0], Pattern.DOTALL).matcher(t); if (m.matches()) return m.replaceFirst(l.equals("hi") && woman ? her(x[k]) : x[k]); } return t;
   }
 }

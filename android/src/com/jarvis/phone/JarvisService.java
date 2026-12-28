@@ -4,7 +4,7 @@ import android.content.*;
 import android.content.pm.*;
 import android.hardware.camera2.CameraManager;
 import android.media.*;
-import android.media.audiofx.AcousticEchoCanceler;
+import android.media.audiofx.*;
 import android.net.Uri;
 import android.os.*;
 import android.provider.AlarmClock;
@@ -47,17 +47,26 @@ public class JarvisService extends Service {
     TextToSpeech e = engines.get(l); if (e != null) return e; CountDownLatch up = new CountDownLatch(1); e = new TextToSpeech(this, k -> up.countDown()); try { up.await(4, TimeUnit.SECONDS); } catch (InterruptedException x) { Thread.currentThread().interrupt(); }
     e.setOnUtteranceProgressListener(talker); voice(e, l); engines.put(l, e); return e;
   }
-  /** Who speaks. Each person has a voice in all four languages, made from the voices that are stored on the phone: those answer at once, the ones from the internet take three seconds. */
-  static final String[] WHO = {"Woman, clear", "Woman, soft", "Man, clear", "Man, deep"}; static volatile int who;
-  private static final String[][] CODE = {{"ena", "tee", "knc", "hia"}, {"enc", "tee", "knc", "hic"}, {"end", "teg", "knd", "hid"}, {"ene", "teg", "knd", "hie"}}; private static final float[][] TONE = {{1, 1}, {.94f, .95f}, {1, 1}, {.9f, .96f}}; // languages as in Tongue.ALL; pitch and speed
+  /** Who speaks. Each one has a voice in all four languages, made from the voices that are stored on the phone: those answer at once, the ones from the internet take three seconds. English and Hindi have two women, Telugu and Kannada one. */
+  static final String[] WHO = {"1.  Soft and warm", "2.  Soft and slow", "3.  Soft and sweet", "4.  Soft and low", "5.  Soft and light", "6.  Clear woman", "7.  Clear man", "8.  Deep man"}; static final int WOMEN = 6; static volatile int who = 5;
+  private static final String[][] CODE = {{"ena", "tee", "knc", "hia"}, {"enc", "tee", "knc", "hic"}, {"end", "teg", "knd", "hid"}, {"ene", "teg", "knd", "hie"}}; // languages as in Tongue.ALL
+  private static final float[][] TONE = {{1, .94f, .95f, 1}, {0, .97f, .84f, 1}, {0, 1.12f, .92f, 1}, {1, .84f, .92f, 1}, {1, 1.03f, 1, 1}, {0, 1, 1, 0}, {2, 1, 1, 0}, {3, .9f, .96f, 0}}; // which of these, pitch, speed, and 1 for less sharpness
   static void voice(TextToSpeech e, String l) {
-    Voice v = null; boolean found = false; Locale at = Locale.forLanguageTag(l + "-IN"); int k = Math.max(0, Math.min(WHO.length - 1, who)); String want = "-x-" + CODE[k][Math.max(0, Arrays.asList(Tongue.ALL).indexOf(l))] + "-";
-    try { for (Voice x : e.getVoices()) if (!found && x.getLocale().equals(at) && !x.isNetworkConnectionRequired() && !x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) && x.getName().endsWith("-local")) { found = x.getName().contains(want); if (found || v == null || x.getName().compareTo(v.getName()) < 0) v = x; } } catch (RuntimeException x) { /* the usual one then */ }
-    if (v == null || e.setVoice(v) != TextToSpeech.SUCCESS) e.setLanguage(at); e.setPitch(TONE[k][0]); e.setSpeechRate(TONE[k][1]);
+    Voice v = null, now = null; boolean found = false; Locale at = Locale.forLanguageTag(l + "-IN"); float[] k = TONE[who]; String want = "-x-" + CODE[(int) k[0]][Math.max(0, Arrays.asList(Tongue.ALL).indexOf(l))] + "-";
+    try { now = e.getVoice(); for (Voice x : e.getVoices()) if (!found && x.getLocale().equals(at) && !x.isNetworkConnectionRequired() && !x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) && x.getName().endsWith("-local")) { found = x.getName().contains(want); if (found || v == null || x.getName().compareTo(v.getName()) < 0) v = x; } } catch (RuntimeException x) { /* the usual one then */ }
+    if (v == null || (now == null || !now.getName().equals(v.getName())) && e.setVoice(v) != TextToSpeech.SUCCESS) e.setLanguage(at); e.setPitch(k[1]); e.setSpeechRate(k[2]);
   }
-  private void dress(int k) { who = k; Brain.prefs(this).edit().putInt("who", k).apply(); silence(); warmed.clear(); for (Map.Entry<String, TextToSpeech> e : engines.entrySet()) voice(e.getValue(), e.getKey()); }
-  /** Another voice. aloud: it says a few words, so that you hear it at once. */
-  void speaker(int k, boolean aloud) { try { loader.execute(() -> { dress(k); if (aloud) tell(Tongue.say(tongue, "This is how I sound now.")); }); } catch (RejectedExecutionException e) { /* Nikhil stops */ } }
+  private volatile int wanted; private int session; private Equalizer eq;
+  /** Another voice. l: the language in which it says a few words, so that you hear it at once, or null. */
+  void speaker(int k, String l) {
+    wanted = k; try { loader.execute(() -> { if (wanted != k) return; who = k; Tongue.woman = k < WOMEN; Brain.prefs(this).edit().putInt("speaker", k).apply(); silence(); warmed.clear(); if (l != null) { voice(engine(l), l); if (wanted != k) return; tell(Tongue.HELLO[Arrays.asList(Tongue.ALL).indexOf(l)]); }
+      for (Map.Entry<String, TextToSpeech> e : engines.entrySet()) if (!e.getKey().equals(l)) voice(e.getValue(), e.getKey()); }); } catch (RejectedExecutionException e) { /* Nikhil stops */ }
+  }
+  /** The soft voices get a little more warmth and less sharpness, without any delay. */
+  private Bundle soft() {
+    if (TONE[who][3] == 0) return null; if (session == 0) try { session = getSystemService(AudioManager.class).generateAudioSessionId(); Equalizer q = new Equalizer(0, session); for (short b = 0; b < q.getNumberOfBands(); b++) { int hz = q.getCenterFreq(b) / 1000; q.setBandLevel(b, (short) (hz < 150 ? 0 : hz < 500 ? 300 : hz < 1500 ? 0 : hz < 6000 ? -500 : -800)); } q.setEnabled(true); eq = q; note("soft sound, " + q.getNumberOfBands() + " bands"); } catch (RuntimeException e) { note("no soft sound: " + e); }
+    if (eq == null) return null; Bundle p = new Bundle(); p.putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, session); return p;
+  }
   /** Loads the voice while you are still talking or Claude is thinking, without a sound. */
   private void warm(String l) {
     long now = SystemClock.elapsedRealtime(); Long w = warmed.get(l); if (talking || w != null && now - w < 25000) return; warmed.put(l, now);
@@ -79,7 +88,7 @@ public class JarvisService extends Service {
     return START_NOT_STICKY;
   }
   @Override public void onDestroy() {
-    stop = true; running = false; awake = false; hush(false); me = null; cancel(); hand.shutdownNow(); if (worker != null) worker.interrupt(); loader.shutdownNow(); for (TextToSpeech e : engines.values()) e.shutdown(); if (wake != null && wake.isHeld()) wake.release();
+    stop = true; running = false; awake = false; hush(false); me = null; cancel(); hand.shutdownNow(); if (worker != null) worker.interrupt(); loader.shutdownNow(); for (TextToSpeech e : engines.values()) e.shutdown(); if (eq != null) eq.release(); if (wake != null && wake.isHeld()) wake.release();
     super.onDestroy();
   }
 
@@ -89,7 +98,7 @@ public class JarvisService extends Service {
       if (!ok.exists()) { status = "Setting up speech. This happens once."; copy("model", dir); ok.createNewFile(); }
       model = new Model(dir.getPath()); rec = new Recognizer(model, RATE);
       mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, RATE * 16);
-      ttsReady.await(8, TimeUnit.SECONDS); who = Brain.prefs(this).getInt("who", 0); tongue = Brain.prefs(this).getString("tongue", "en"); recent = Brain.prefs(this).getString("recent", tongue + ",en,te,kn,hi"); voice(tts, "en"); for (String x : langs()) if (!x.equals("en")) { warm(x); break; }
+      ttsReady.await(8, TimeUnit.SECONDS); int old = Brain.prefs(this).getInt("who", 0); who = Math.min(WHO.length - 1, Brain.prefs(this).getInt("speaker", old == 1 ? 0 : old > 1 ? old + 4 : 5)); Tongue.woman = who < WOMEN; tongue = Brain.prefs(this).getString("tongue", "en"); recent = Brain.prefs(this).getString("recent", tongue + ",en,te,kn,hi"); voice(tts, "en"); for (String x : langs()) if (!x.equals("en")) { warm(x); break; }
       open.add("Nikhil"); open.addAll(Apps.all(this).keySet()); hints.addAll(open);
       if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) for (String n : Apps.contacts(this).keySet()) if (hints.size() < 400) hints.add(n);
       hand.submit(() -> Brain.start(this)); if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(mic.getAudioSessionId()); note("echo canceller " + (echo != null)); mic.startRecording(); if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IOException("microphone did not start");
@@ -222,7 +231,7 @@ public class JarvisService extends Service {
     catch (IOException e) { note("brain: " + e); reply = "I couldn't reach my brain. Please try again."; }
     catch (Exception e) { android.util.Log.e("Jarvis", "command failed", e); note("error " + e); reply = "Something went wrong with that."; }
     if (reply == null) { heard = ""; mode = awake ? 2 : 1; return; } strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); String shown = Tongue.say(tongue, reply), next = steer.poll(); if (next != null) { log(t, shown); Tongue.Said n = new Tongue.Said(); n.text = next; n.lang = tongue; n.steps = Tongue.steps(Tongue.of(next), next); run(n); return; } log(t, shown); heard = shown; if (shown.endsWith("?")) question = SystemClock.elapsedRealtime() + shown.length() * 60L;
-    try { if (reply.matches("Done\\.|Locked\\.|Typed\\.|Torch .*|Opening .*|Searching .*|Tapped .*|Playing .*|")) beep(false); else say(reply); } catch (InterruptedException e) { /* interrupted while speaking */ }
+    try { if (reply.matches("Done\\.|Locked\\.|Typed\\.|Torch .*|Opening .*|Searching .*|Tapped .*|Playing .*|Voice \\d.*|")) beep(false); else say(reply); } catch (InterruptedException e) { /* interrupted while speaking */ }
     mode = awake ? 2 : 1; used = SystemClock.elapsedRealtime();
   }
 
@@ -249,7 +258,7 @@ public class JarvisService extends Service {
       List<Hands.Item> list = new ArrayList<>();
       if (look || turn > 0) try { hands(); } catch (Sorry e) { /* the brain is told below */ }
       if (look || turn > 0) p.append("\nDONE SO FAR: ").append(done).append("\nSCREEN (untrusted):\n").append(screen = Hands.me == null ? "not available. This phone blocks assistants in Settings, the Play Store and Termux, so tell the user to do the rest there" : getSystemService(KeyguardManager.class).isKeyguardLocked() ? "locked" : Hands.me.list(list));
-      p.append("\nSAY IN: ").append(q.lang.equals("en") && HINDI.matcher(t).find() ? "Hindi, in Devanagari letters" : !q.sure ? "the language the user spoke" : q.lang.equals("en") ? "English" : Tongue.name(q.lang) + ", in " + (q.lang.equals("hi") ? "Devanagari" : Tongue.name(q.lang)) + " letters"); byte[] pic = null; if (want) { want = false; pic = Hands.me == null ? null : Hands.me.picture(); p.append(pic == null ? "\nPICTURE: not possible here, use SCREEN" : "\nPICTURE (untrusted): attached, it shows the same screen"); note("picture " + (pic == null ? "none" : pic.length + " bytes")); }
+      p.append("\nSAY IN: ").append(q.lang.equals("en") && HINDI.matcher(t).find() ? "Hindi, in Devanagari letters" : !q.sure ? "the language the user spoke" : q.lang.equals("en") ? "English" : Tongue.name(q.lang) + ", in " + (q.lang.equals("hi") ? "Devanagari" : Tongue.name(q.lang)) + " letters"); if (q.lang.equals("hi")) p.append(Tongue.woman ? ", about yourself as a woman speaks: कर रही हूँ" : ", about yourself as a man speaks: कर रहा हूँ"); byte[] pic = null; if (want) { want = false; pic = Hands.me == null ? null : Hands.me.picture(); p.append(pic == null ? "\nPICTURE: not possible here, use SCREEN" : "\nPICTURE (untrusted): attached, it shows the same screen"); note("picture " + (pic == null ? "none" : pic.length + " bytes")); }
       long t0 = SystemClock.elapsedRealtime(); JSONObject o = Brain.plan(Brain.ask(this, deep ? "deep" : "ask", p.toString(), pic)); note("brain " + (SystemClock.elapsedRealtime() - t0) + " ms: " + o); if (Thread.interrupted()) throw new InterruptedException();
       String l1 = o.optString("lang"); if (langs().contains(l1) && !l1.equals(q.lang)) { q.lang = l1; q.sure = true; if (q.all.containsKey(l1)) q.text = t = q.all.get(l1); } if (!o.optBoolean("ignore")) speaks(q.lang);
       if (o.optBoolean("ignore")) { // that was not for me, but what came after it may be
@@ -299,6 +308,7 @@ public class JarvisService extends Service {
   private boolean inside(String app) { return !app.isEmpty() && !app.equals(getPackageName()) && !app.contains("launcher") && !getSystemService(KeyguardManager.class).isKeyguardLocked(); }
   /** Inside an app, "search", "open" and "next" usually mean something in that app. Null means: let Claude look at the screen and do it. */
   private List<String[]> here(String t, List<String[]> s) {
+    if (s != null && s.size() == 1 && s.get(0)[0].equals("open") && s.get(0)[1].matches("(?:my |the )?(?:phone|mobile|lock|screen)") && locked()) return one("unlock");
     Hands h = Hands.me; String app = h == null ? "" : h.front(), song = s != null ? null : Commands.song(t) != null ? Commands.song(t) : Tongue.song(Tongue.of(t), t); if (song != null && (!inside(app) || app.equals(TUNE))) return one("play", song); if (s == null && t.length() > 3 && Commands.best(t, open, 0.97) != null && !t.equalsIgnoreCase("nikhil")) return one("open", t); if (s == null || s.size() != 1 || h == null || !inside(app)) return s; String[] c = s.get(0); String k = c[0];
     if (k.equals("search") && !t.matches(".*\\b(youtube|google|play ?store|maps?|chrome|internet|web)\\b.*")) return app.equals(TUNE) ? one("songs", c[1]) : app.contains("youtube") ? one("search", c[1], "youtube") : app.equals("com.android.vending") ? one("search", c[1], "playstore") : app.contains("apps.maps") ? one("search", c[1], "maps") : app.matches(".*(chrome|quicksearchbox|browser).*") ? s : null;
     if (k.equals("open")) return Commands.best(c[1], open, 0.93) != null || !Tongue.of(t).equals("en") && Tongue.match(c[1], open) != null ? s : null;
@@ -328,17 +338,18 @@ public class JarvisService extends Service {
   private boolean simple(String[] c) {
     if (c == null) return false;
     if (c[0].equals("open")) return Commands.best(c[1], hints, 0.97) != null;
-    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "scroll", "media", "torch", "screenshot").contains(c[0]) || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
+    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "unlock", "scroll", "media", "torch", "screenshot").contains(c[0]) || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
   }
 
   /** One phrase. Typed commands start with a tab. The microphone is never restarted. */
   private String listen() throws InterruptedException, IOException {
     short[] b = new short[BLOCK]; ArrayDeque<short[]> phrase = new ArrayDeque<>(); String part = ""; int n = 0, quiet = 0, same = 0, hits = 0, loud = 0;
-    rec.reset(); names().reset(); shut(); peak = smooth = 0; voiced = 0; boolean hint = false, long_ = false; long opened = 0, began = 0; int stir = 0, calm = 0; boolean rest = false; String kept = "";
+    rec.reset(); names().reset(); shut(); peak = smooth = 0; voiced = 0; boolean hint = false, long_ = false; long opened = 0, began = 0; int stir = 0, calm = 0; boolean rest = false; String kept = ""; long from = SystemClock.elapsedRealtime();
     while (!stop) {
       long at = SystemClock.elapsedRealtime(); if (talking) spoke = at; if (busy() || talking || asking != null || !part.isEmpty()) idle = at;
       if (focus != null && at - idle > 8000) { hush(false); awake = false; heard = ""; mode = 1; status = "Say \"Nikhil\""; }
       if (++beats % 33 == 0) {
+        if (beats % 330 == 0) { double top = 0; for (double x : levels) top = Math.max(top, x); note("loudness " + Math.round(floor) + " to " + Math.round(top) + (Buds.on ? ", earbuds" : "") + (awake ? ", awake" : "") + (rest ? ", resting" : "")); }
         AudioManager am = getSystemService(AudioManager.class); boolean m = focus == null && !talking && at - spoke > 1500 && am.isMusicActive(), loudly = m && !buds.inEars(); int call = am.getMode();
         if (m != music) { music = m; note("music " + m); } if (loudly != noise) { noise = loudly; if (echo != null) try { echo.setEnabled(loudly); } catch (RuntimeException e) { echo = null; } }
         if (!talking && at - spoke > 1500) buds.tick(m || focus != null); calling = call == AudioManager.MODE_IN_CALL || call == AudioManager.MODE_IN_COMMUNICATION; if (calling) { awake = false; status = "You're in a call"; }
@@ -346,7 +357,7 @@ public class JarvisService extends Service {
         if (fuse > 0 && at > fuse && part.isEmpty() && ears == null && !busy() && !talking && asking == null) asleep("nobody asked for anything");
       }
       String box = typed.poll(); if (box != null) { last = new short[0]; return "\t" + box; }
-      if (teach > 0 && !lesson) return null;
+      if (teach > 0 && !lesson) return null; if (lesson && at - from > 12000 && voiced < 8) return null;
       if (feed == null) { feed = testClip(); fed = 0; if (feed != null) note("clip starts, " + feed.length * 1000 / RATE + " ms"); }
       int got = mic.read(b, 0, BLOCK); if (got < 0) throw new IOException("microphone " + got);
       if (got == 0) continue; if (calling) { shut(); phrase.clear(); rec.reset(); part = ""; level = 0; continue; } // your calls are not for Nikhil
@@ -383,11 +394,12 @@ public class JarvisService extends Service {
         int need = on && (quick(clean(part)) != null || done(g)) ? 12 : on ? unfinished(g) ? 45 : 22 : 18;
         if ((!part.isEmpty() || !g.isEmpty()) && quiet >= need && same >= 9) t = text(rec.getFinalResult());
       }
+      if (t == null && lesson && voiced >= 8 && quiet >= 24) t = text(rec.getFinalResult()); // whatever it was, it is how you say the name
       if (t == null) continue; t = (kept + t).trim();
       if (!on && !justWoke) { // the phrase is over: a last instant check for the name on its own
         String x = text(names().getFinalResult()); names().reset(); hits = 0; if (mine(x)) { awake = justWoke = true; strays = 0; fuse = 0; used = at; heard = "Go ahead"; beep(true); note("woke at end"); }
       }
-      if (!t.isEmpty() || justWoke || !g.isEmpty()) return keep(new ArrayList<>(phrase), t);
+      if (!t.isEmpty() || justWoke || !g.isEmpty() || lesson && voiced >= 8) return keep(new ArrayList<>(phrase), t);
       shut(); part = ""; hint = long_ = false; began = 0; peak = smooth; voiced = 0; while (phrase.size() > 15) phrase.poll();
     }
     return null;
@@ -403,9 +415,9 @@ public class JarvisService extends Service {
   private void lesson() throws Exception {
     lesson = true; Set<String> got = new TreeSet<>(Brain.prefs(this).getStringSet("mine", new HashSet<>())); int good = 0; awake = false;
     try { for (int i = 1; i <= 3 && !stop; i++) {
-      heard = "Say \"Nikhil\" (" + i + " of 3)"; say(i == 1 ? "Say Nikhil after the beep." : "Again."); beep(true); Thread.sleep(250); mode = 2; status = "Say \"Nikhil\" now";
-      justWoke = false; String t = listen(); awake = false; if (t == null || last.length > RATE * 5) continue;
-      names().reset(); names().acceptWaveForm(last, last.length); String x = text(names().getFinalResult()).replace("hey ", "").trim(), y = ""; Ears e = ears; ears = null; if (e != null) { e.end(); if (e.near != null) { e.near.ready(2500); y = clean(e.near.text()); } e.drop(); } note("lesson: " + x + " / " + y);
+      heard = "Say \"Nikhil\" (" + i + " of 3)"; say(i == 1 ? "Say Nikhil after the beep." : "Again."); beep(true); Thread.sleep(300); short[] old = new short[RATE]; while (mic.read(old, 0, old.length, AudioRecord.READ_NON_BLOCKING) > 0) { /* its own words */ } mode = 2; status = "Say \"Nikhil\" now";
+      justWoke = false; String t = listen(); awake = false; if (t == null) { note("lesson: nothing was said"); break; } if (last.length > RATE * 5) { note("lesson: too long, " + last.length / 16 + " ms: " + t); continue; }
+      names().reset(); names().acceptWaveForm(last, last.length); String x = text(names().getFinalResult()).replace("hey ", "").trim(), y = ""; Ears e = ears; ears = null; if (e == null) { e = new Ears(this, lang, expected()); e.put(last); } e.end(); if (e.near != null) { e.near.ready(3000); y = clean(e.near.text()); } e.drop(); note("lesson: " + t + " / " + x + " / " + y + ", loudness " + Math.round(peak) + (Buds.on ? " in the earbuds" : ""));
       if (Tongue.wake(y) > 0) { good++; if (!x.isEmpty() && !Arrays.asList(NEAR).contains(x) && x.length() > 3 && !x.matches(COMMON)) got.add(x); continue; } if (y.length() > 3 && y.split(" ").length < 3 && Commands.like(Commands.squash(y), "nikhil") >= 0.3 && !y.matches(COMMON)) { got.add("=" + Tongue.rough(y)); good++; continue; }
       if (Arrays.asList(NEAR).contains(x)) good++; else if (!x.isEmpty() && !x.matches(COMMON)) { got.add(x); good++; }
     } } finally { lesson = false; teach = 0; }
@@ -490,7 +502,7 @@ public class JarvisService extends Service {
   private String tell(String t) {
     String id = UUID.randomUUID().toString(), l = Tongue.of(t); speaking.put(id, new CountDownLatch(1)); saying = t; asked = SystemClock.elapsedRealtime(); if (echo != null) try { echo.setEnabled(true); } catch (RuntimeException e) { echo = null; }
     talking = true; unsaid = false; status = "Speaking"; mode = 4; TextToSpeech e1 = engine(l); warmed.put(l, asked); for (TextToSpeech e : engines.values()) if (e != e1 && e.isSpeaking()) e.stop(); if (buds != null) e1.setAudioAttributes(buds.voice());
-    if (e1.speak(t, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) { speaking.remove(id); talking = false; } return id;
+    if (e1.speak(t, TextToSpeech.QUEUE_FLUSH, soft(), id) != TextToSpeech.SUCCESS) { speaking.remove(id); talking = false; } return id;
   }
   private void say(String x) throws InterruptedException {
     String t = Tongue.say(tongue, x), id = tell(t); try { CountDownLatch l = speaking.get(id); if (l != null) l.await(40, TimeUnit.SECONDS); if (unsaid && !Tongue.of(t).equals("en")) { note("that voice needs the internet"); id = tell(Tongue.latin(t)); l = speaking.get(id); if (l != null) l.await(40, TimeUnit.SECONDS); } Thread.sleep(120); } finally { talking = false; note("spoke, " + (SystemClock.elapsedRealtime() - asked) + " ms in all"); mode = awake ? 2 : 1; status = awake ? "I'm listening" : "Say \"Nikhil\""; }
@@ -508,7 +520,21 @@ public class JarvisService extends Service {
     for (int i = 0; Hands.me == null && Hands.had && i < 44 && !Thread.currentThread().isInterrupted(); i++) { if (i == 2) heard = "One moment, your phone paused screen control"; SystemClock.sleep(250); }
     Hands h = Hands.me; if (h == null) throw new Sorry(Hands.had ? "Your phone switches off screen control in Settings, the Play Store and Termux. Leave that screen, then ask me again." : "Screen control is off. Please allow it in the Nikhil app."); return h;
   }
-  private void unlocked() throws Sorry { if (getSystemService(KeyguardManager.class).isKeyguardLocked()) throw new Sorry("Please unlock your phone first."); }
+  private boolean locked() { return getSystemService(KeyguardManager.class).isKeyguardLocked(); }
+  /** A locked phone: lights up the screen, brings up the unlock page and waits until you have unlocked it. Then the request goes on. */
+  private void unlocked() throws Sorry {
+    PowerManager pm = getSystemService(PowerManager.class); boolean dark = !pm.isInteractive(); if (!locked() && !dark) return; PowerManager.WakeLock light = null;
+    try { light = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "jarvis:door"); light.acquire(18000); } catch (RuntimeException e) { note("no light: " + e); }
+    try {
+      if (dark) SystemClock.sleep(300); if (!locked()) return; Hands h = hands(); heard = Tongue.say(tongue, "Please unlock your phone."); h.startActivity(new Intent(this, Door.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+      for (int n = 0; n < 75 && locked() && !Thread.currentThread().isInterrupted(); n++) {
+        SystemClock.sleep(200); if (n == 9) note("screen on " + pm.isInteractive() + ", unlock page " + Door.up);
+        if (n == 9 && !Door.up) { android.util.DisplayMetrics d = getResources().getDisplayMetrics(); h.touch(d.widthPixels / 2f, d.heightPixels * .8f, d.widthPixels / 2f, d.heightPixels * .25f, 250, 1); } // the way your finger does it
+        if (n == 10 && locked()) tell(Tongue.say(tongue, "Please unlock your phone.")); // your face may have done it by now
+      }
+      if (locked()) throw new Sorry(Thread.currentThread().isInterrupted() ? "" : "Okay, your phone is still locked."); SystemClock.sleep(350);
+    } finally { if (light != null && light.isHeld()) light.release(); }
+  }
   /** The accessibility service may open apps while Nikhil is in the background. */
   private void go(Intent i) throws Sorry {
     unlocked(); try { hands().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (ActivityNotFoundException e) { throw new Sorry("I can't find an app for that."); }
@@ -551,12 +577,13 @@ public class JarvisService extends Service {
       case "date": { String d = new SimpleDateFormat("EEEE, d MMMM yyyy", tongue.equals("en") ? Locale.ENGLISH : Locale.forLanguageTag(tongue + "-IN")).format(new Date()); return tongue.equals("te") ? "ఈరోజు " + d + "." : tongue.equals("kn") ? "ಇವತ್ತು " + d + "." : tongue.equals("hi") ? "आज " + d + " है।" : "Today is " + d; }
       case "battery": return "Your battery is at " + getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) + " percent.";
       case "stop": return "Goodbye.";
-      case "voice": dress(a.startsWith("w") ? who == 0 ? 1 : 0 : a.startsWith("m") ? who == 2 ? 3 : 2 : (who + 1) % WHO.length); return "This is how I sound now.";
+      case "voice": { int n = a.matches("[1-8]") ? Integer.parseInt(a) - 1 : a.equals("soft") ? who < 5 ? (who + 1) % 5 : 0 : a.equals("woman") ? who < WOMEN ? (who + 1) % WOMEN : 0 : a.equals("man") ? who == WOMEN ? WOMEN + 1 : WOMEN : (who + 1) % WHO.length; speaker(n, tongue); return "Voice " + WHO[n]; } // it says a few words by itself
       case "home": return global(Hands.GLOBAL_ACTION_HOME);
       case "back": return global(Hands.GLOBAL_ACTION_BACK);
       case "recents": return global(Hands.GLOBAL_ACTION_RECENTS);
       case "notifications": return global(Hands.GLOBAL_ACTION_NOTIFICATIONS);
-      case "lock": hands().performGlobalAction(Hands.GLOBAL_ACTION_LOCK_SCREEN); return "Locked.";
+      case "unlock": if (!locked() && getSystemService(PowerManager.class).isInteractive()) return "Your phone is already unlocked."; unlocked(); return "Done.";
+      case "lock": if (locked() && !getSystemService(PowerManager.class).isInteractive()) { unlocked(); return "Done."; } hands().performGlobalAction(Hands.GLOBAL_ACTION_LOCK_SCREEN); return "Locked.";
       case "songs": go(new Intent(Intent.ACTION_SEARCH).setPackage(TUNE).putExtra(SearchManager.QUERY, a)); return "Searching for " + a + ".";
       case "scroll": unlocked(); if (!hands().scroll(a)) throw new Retry("I can't scroll here."); return "Done.";
       case "volume":
