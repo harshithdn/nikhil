@@ -1,0 +1,1 @@
+L=$(tr -d '\r' < ~/login.txt | grep -aoE 'https://claude\.(ai|com)/[A-Za-z0-9./?=&%_:+~-]+' | head -1); [ -n "$L" ] && termux-open-url "$L" && curl -s -o /dev/null http://127.0.0.1:8766/log?opened; exit

@@ -1,0 +1,66 @@
+package com.jarvis.phone;
+import android.content.*;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.json.*;
+
+/** Understands free speech: Claude Code on this phone (in Termux, signed in by the user with their own subscription). */
+final class Brain {
+  static final class Off extends IOException { Off(String s) { super(s); } }
+  private static final int PORT = 8765; static volatile String via = "";
+
+  static SharedPreferences prefs(Context c) { return c.getSharedPreferences("j", 0); }
+  static boolean alive() { try (Socket s = new Socket()) { s.connect(new InetSocketAddress("127.0.0.1", PORT), 800); return true; } catch (IOException e) { return false; } }
+  static volatile Intent back;
+  /** Claude runs inside Termux. If Android closed it, open Termux, which starts Claude and then opens Back to return to your app. */
+  static synchronized boolean start(Context c) {
+    if (alive()) return true; Intent i = c.getPackageManager().getLaunchIntentForPackage("com.termux"); if (i == null) return false;
+    Hands h = Hands.me; android.view.accessibility.AccessibilityNodeInfo r = h == null ? null : h.getRootInActiveWindow(); String was = r == null ? "launcher" : String.valueOf(r.getPackageName());
+    Intent b = was.contains("launcher") ? null : c.getPackageManager().getLaunchIntentForPackage(was); back = (b == null ? new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME) : b).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    JarvisService.heard = "Starting Claude, one moment"; (h != null ? h : c).startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); boolean up = false;
+    try { for (int n = 0; n < 100 && !up; n++) { Thread.sleep(300); up = alive(); } } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    JarvisService.heard = ""; return up;
+  }
+
+  static String http(String url, String body, int wait, String... headers) throws IOException {
+    HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection(); h.setConnectTimeout(4000); h.setReadTimeout(wait);
+    for (int i = 0; i + 1 < headers.length; i += 2) h.setRequestProperty(headers[i], headers[i + 1]);
+    try {
+      if (body != null) { h.setDoOutput(true); try (OutputStream o = h.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); } }
+      int code = h.getResponseCode(); try (InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream()) {
+        String s = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8); if (code >= 400) throw new IOException(code + " " + s.substring(0, Math.min(200, s.length()))); return s; }
+    } finally { h.disconnect(); }
+  }
+  /** kind is "ask" (returns the JSON plan) or "web" (returns a spoken answer). */
+  static String ask(Context c, String kind, String prompt) throws IOException {
+    File f = new File(c.getExternalFilesDir(null), "link.txt"); via = "";
+    if (!f.exists()) throw new Off("Claude isn't set up on this phone yet.");
+    String t = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
+    for (int go = 0; ; go++) try { String r = http("http://127.0.0.1:" + PORT + "/" + kind, prompt, 35000, "X-Nikhil", t); via = "Claude on this phone"; return r; }
+    catch (SocketTimeoutException e) { throw new Off("Claude is taking too long. Please ask me again."); }
+    catch (SocketException e) { if (go > 0 || !start(c)) throw new Off("Claude isn't running on your phone. Open Termux once, then ask me again."); }
+    catch (IOException e) { String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+      throw new Off(m.contains("log in") || m.contains("login") || m.contains("401") ? "Claude needs you to sign in again. Open Termux." : m.contains("limit") ? "Your Claude subscription has reached its limit for now." : "Claude didn't answer. Please ask me again."); }
+  }
+
+  /** First JSON object in the answer; plain words become something to say. */
+  static JSONObject plan(String s) {
+    for (int i = s.indexOf('{'); i >= 0; i = s.indexOf('{', i + 1)) try { JSONObject o = (JSONObject) new JSONTokener(s.substring(i)).nextValue(); if (o.has("say") || o.has("do") || o.has("ignore")) return o; } catch (JSONException | ClassCastException e) { /* keep looking */ }
+    try { return new JSONObject().put("say", s.trim()); } catch (JSONException e) { return new JSONObject(); }
+  }
+
+  /** Live weather from Open-Meteo. Only the city name is sent. */
+  static String weather(String city) throws IOException {
+    try {
+      JSONArray g = new JSONObject(http("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city, "UTF-8"), null, 8000)).optJSONArray("results");
+      if (g == null) return "I can't find a place called " + city + "."; JSONObject p = g.getJSONObject(0);
+      JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.getDouble("latitude") + "&longitude=" + p.getDouble("longitude"), null, 8000));
+      JSONObject n = w.getJSONObject("current"), d = w.getJSONObject("daily"); int c = n.getInt("weather_code");
+      String sky = c == 0 ? "clear" : c < 4 ? "partly cloudy" : c < 50 ? "foggy" : c < 70 || c >= 80 && c < 85 ? "rainy" : c < 80 || c < 95 ? "snowy" : "stormy";
+      return "In " + p.getString("name") + " it's " + Math.round(n.getDouble("temperature_2m")) + " degrees and " + sky + ". Tomorrow, " + Math.round(d.getJSONArray("temperature_2m_min").getDouble(1)) + " to " + Math.round(d.getJSONArray("temperature_2m_max").getDouble(1))
+          + " degrees with a " + d.getJSONArray("precipitation_probability_max").optInt(1) + " percent chance of rain.";
+    } catch (JSONException e) { throw new IOException("weather"); }
+  }
+}

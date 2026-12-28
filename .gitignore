@@ -1,0 +1,23 @@
+# Private: move these by hand, never upload them
+android/jarvis.keystore
+android/keystore.pass
+android/termux/www/token
+actions.log
+android/test/shots/
+*.pcm
+debug*.txt
+# Fetched by setup.sh
+android/sdk/
+tools/platform-tools/
+# Made by the build, or only for this laptop
+android/out/
+android/*.apk
+android/*.idsig
+android/termux/www/brain.py
+backup/
+__pycache__/
+.gstack/
+ui/logo.jpg
+ui/preview_app.jpg
+*.zip
+.claude/

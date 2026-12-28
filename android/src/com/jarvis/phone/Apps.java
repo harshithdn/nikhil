@@ -1,0 +1,34 @@
+package com.jarvis.phone;
+import android.content.*;
+import android.content.pm.*;
+import android.database.Cursor;
+import android.provider.ContactsContract.CommonDataKinds.Phone;
+import java.util.*;
+
+final class Apps {
+  static Map<String, String> all(Context c) {
+    Map<String, String> m = new TreeMap<>();
+    PackageManager pm = c.getPackageManager();
+    for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
+      m.putIfAbsent(r.loadLabel(pm).toString(), r.activityInfo.packageName);
+    return m;
+  }
+  static String describe(Context c, String pkg) {
+    try { PackageManager pm = c.getPackageManager(); return pkg + " " + pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)); }
+    catch (PackageManager.NameNotFoundException e) { return pkg; }
+  }
+  /** Contact name to its different phone numbers. */
+  static Map<String, List<String>> contacts(Context c) {
+    Map<String, List<String>> m = new TreeMap<>();
+    try (Cursor q = c.getContentResolver().query(Phone.CONTENT_URI, new String[]{Phone.DISPLAY_NAME, Phone.NUMBER}, null, null, null)) {
+      while (q != null && q.moveToNext()) {
+        if (q.getString(0) == null || q.getString(1) == null) continue;
+        String num = q.getString(1).replaceAll("[^0-9+]", "");
+        List<String> l = m.computeIfAbsent(q.getString(0), k -> new ArrayList<>());
+        if (!num.isEmpty() && l.stream().noneMatch(x -> tail(x).equals(tail(num)))) l.add(num);
+      }
+    }
+    return m;
+  }
+  static String tail(String n) { return n.length() > 10 ? n.substring(n.length() - 10) : n; }
+}

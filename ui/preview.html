@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Nikhil 3D preview</title><style>body{margin:0;background:#000;display:flex;gap:4px}canvas{display:block}</style>
+<script type="module">
+import {scene, MOODS} from './scene.js';
+const q = new URLSearchParams(location.search), w = +(q.get('w') || 360), h = +(q.get('h') || 781), list = (q.get('m') || '0,1,2,3,4').split(',').map(Number), t = +(q.get('t') || 12.3);
+try { for (const m of list) { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); const draw = await scene(c, '', +(q.get('s') || .6)); const k = MOODS[m];
+  draw({time: t + m, p: t * .5 + m, q: t * .7 + m, energy: k.e, voice: m == 2 ? +(q.get('v') || .7) : m == 4 ? .35 : 0, power: k.p, intro: +(q.get('i') || 1), x: +(q.get('x') || 0), y: +(q.get('y') || 0), scroll: +(q.get('z') || 0), height: +(q.get('o') || .30), a: k.a, b: k.b}); const i = new Image(); i.src = c.toDataURL(); await i.decode(); c.replaceWith(i); } document.title = 'ready'; } catch (e) { document.body.style.color = '#fff'; document.body.textContent = 'ERROR ' + e.message; document.title = 'error'; }
+</script>

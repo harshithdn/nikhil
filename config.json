@@ -1,0 +1,39 @@
+{
+  "claude_model": "haiku",
+  "speech_model": "base.en",
+  "speech_hints": ["WhatsApp", "YouTube", "Instagram", "Chrome", "Telegram", "Truecaller", "Zoho Mail", "Excel"],
+  "voice_rate": 1,
+  "mic_min_level": 0.0015,
+  "end_silence_seconds": 1.0,
+  "follow_up_seconds": 8,
+  "max_steps": 10,
+  "country_code": "91",
+  "aliases": {
+    "what's up": "whatsapp", "whats up": "whatsapp", "what's app": "whatsapp", "whats app": "whatsapp",
+    "browser": "google chrome", "insta": "instagram", "play store": "play store", "calc": "calculator"
+  },
+  "chat_packages": ["com.whatsapp", "org.telegram.messenger", "com.instagram.android", "com.discord",
+    "com.snapchat.android", "com.google.android.apps.messaging"],
+  "blocked_phone_packages": ["com.canarabank.mobility", "com.mobile.canaraepassbook",
+    "com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm"],
+  "phone_apps": {
+    "whatsapp": "com.whatsapp", "youtube": "com.google.android.youtube", "instagram": "com.instagram.android",
+    "google chrome": "com.android.chrome", "telegram": "org.telegram.messenger", "discord": "com.discord",
+    "snapchat": "com.snapchat.android", "truecaller": "com.truecaller", "zoho mail": "com.zoho.mail",
+    "gmail": "com.google.android.gm", "google maps": "com.google.android.apps.maps",
+    "google photos": "com.google.android.apps.photos", "gallery": "com.vivo.gallery",
+    "camera": "com.android.camera", "calendar": "com.google.android.calendar", "clock": "com.android.deskclock",
+    "calculator": "com.vivo.calculator", "notes": "com.vivo.notes", "settings": "com.android.settings",
+    "messages": "com.google.android.apps.messaging", "play store": "com.android.vending",
+    "contacts": "com.android.contacts/.DialtactsContactsEntryActivity",
+    "phone dialer": "com.android.contacts/com.android.dialer.TwelveKeyDialer",
+    "file manager": "com.android.filemanager", "music": "com.android.bbkmusic", "weather": "com.vivo.weather",
+    "claude": "com.anthropic.claude", "chatgpt": "com.openai.chatgpt", "gemini": "com.google.android.apps.bard",
+    "google docs": "com.google.android.apps.docs.editors.docs", "google sheets": "com.google.android.apps.docs.editors.sheets",
+    "word": "com.microsoft.office.word", "my jio": "com.jio.myjio", "where is my train": "com.whereismytrain.android",
+    "mx player": "com.mxtech.videoplayer.ad", "chess": "com.jetstartgames.chess", "flobooks": "com.valorem.flobooks",
+    "umang": "in.gov.umang.negd.g2c", "recorder": "com.vivo.soundrecorder", "compass": "com.vivo.compass",
+    "google pay": "com.google.android.apps.nbu.paisa.user", "phonepe": "com.phonepe.app",
+    "paytm": "net.one97.paytm", "canara bank": "com.canarabank.mobility", "canara passbook": "com.mobile.canaraepassbook"
+  }
+}
