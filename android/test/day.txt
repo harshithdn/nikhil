@@ -21,7 +21,7 @@ en	next video	media|next
 en	like this video	button|like
 en	subscribe to this channel	button|subscribe
 en	share this video with ravi	-
-en	download this video	-
+en	download this video	button|download
 en	play old telugu songs	play|old telugu songs
 en	play arijit singh songs	play|arijit singh songs
 en	play some devotional songs	play|devotional songs
@@ -123,9 +123,9 @@ en	what is the meaning of namaste	meaning|namaste
 en	spell necessary	unit|N, E, C, E, S, S, A, R, Y
 en	search flipkart for shoes	site|flipkart|shoes
 en	search amazon for a mobile cover	site|amazon|a mobile cover
-en	order food	-
-en	book a cab	-
-en	book a train ticket	-
+en	order food	anyapp|food
+en	book a cab	anyapp|cab
+en	book a train ticket	anyapp|train
 en	open google maps	open|google maps
 en	take me home	navigate|home
 en	directions to office	navigate|office
@@ -280,7 +280,7 @@ en	how are you doing today	talk|how
 en	where are you going	-
 en	install whatsapp	search|whatsapp|play
 en	install the update	-
-en	download the video	-
+en	download the video	button|download
 en	download instagram	search|instagram|play
 en	uninstall facebook	appinfo|facebook
 en	delete the facebook app	appinfo|facebook
@@ -505,7 +505,7 @@ kn	ಸ್ಕ್ರೀನ್ ಶಾಟ್ ತೆಗೆ	screenshot
 kn	ನನ್ನ ಫೋನ್ ಎಲ್ಲಿದೆ	ring
 kn	ನಾನು ಎಲ್ಲಿದ್ದೀನಿ	here
 kn	ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ ಎಲ್ಲಿದೆ	near|ಆಸ್ಪತ್ರೆ
-kn	ಮೈಸೂರಿಗೆ ದಾರಿ ತೋರಿಸು	open|maisurige dari
+kn	ಮೈಸೂರಿಗೆ ದಾರಿ ತೋರಿಸು	navigate|ಮೈಸೂರು
 kn	ಮೈಸೂರು ಅರಮನೆಗೆ ಹೇಗೆ ಹೋಗೋದು	navigate|ಮೈಸೂರು ಅರಮನೆ
 kn	ಮನೆಗೆ ದಾರಿ ತೋರಿಸು	navigate|home
 kn	ಒಂದು ಜೋಕ್ ಹೇಳು	-
@@ -1206,3 +1206,157 @@ kn	ಇನ್ನೂ ಎಷ್ಟು ದೂರ ಇದೆ	way|left
 hi	नेविगेशन बंद करो	way|stop
 hi	कब पहुँचेंगे	way|left
 en	close the small video	close|small
+en	youtube teruvu	open|youtube
+en	naku oka pata pettu	play|
+en	kotha telugu patalu pettu	play|new telugu songs
+en	volume penchu	volume|up
+en	volume thagginchu	volume|down
+en	brightness thagginchu	bright|down
+en	torch on cheyyi	torch|on
+en	light aapu	torch|off
+en	time entha ayyindi	time
+en	ee roju date entha	date
+en	battery entha undhi	battery
+en	wifi on lo undha	state|wifi
+en	bluetooth on cheyyi	switch|bluetooth|on
+en	amma ki call cheyyi	call|amma
+en	nanna ki phone cheyyi	call|nanna
+en	ravi ki message pettu	message|ravi|
+en	whatsapp open cheyyi	open|whatsapp
+en	camera open cheyyi	open|camera
+en	photo theeyi	photo|back
+en	selfie theeyi	photo|front
+en	venakki vellu	back
+en	home ki vellu	home
+en	pata aapu	media|pause
+en	tarvata pata	media|next
+en	malli play cheyyi	media|previous
+en	repu vaana paduthunda	rain|tomorrow
+en	eeroju weather ela undhi	weather|
+en	repu udayam aaru gantalaku lepu	alarm|d1 6:00|
+en	padi nimishalaku timer pettu	countdown|600|
+en	alarm cancel cheyyi	alarm|cancel|
+en	notifications chadhuvu	read|
+en	varthalu cheppu	news|
+en	cricket score cheppu	score|
+en	nuvvu evaru	talk|who
+en	nee peru enti	talk|name
+en	ela unnavu	talk|how
+en	aagu	stop
+en	chalu	stop
+en	kindiki vellu	scroll|down
+en	paiki vellu	scroll|up
+en	screenshot theeyi	screenshot
+en	instagram open cheyyi	open|instagram
+en	phone silent lo pettu	ringer|silent
+en	hyderabad ki daari chupinchu	navigate|hyderabad
+en	youtube open maadu	open|youtube
+en	youtube tegi	open|youtube
+en	ondu haadu haaku	play|
+en	hosa kannada haadu haaku	play|new kannada songs
+en	volume jaasti maadu	volume|up
+en	volume kadime maadu	volume|down
+en	brightness kadime maadu	bright|down
+en	torch on maadu	torch|on
+en	light off maadu	torch|off
+en	time eshtu	time
+en	ivattu date eshtu	date
+en	battery eshtide	battery
+en	wifi on ideya	state|wifi
+en	bluetooth on maadu	switch|bluetooth|on
+en	ammanige call maadu	call|amma
+en	appanige phone maadu	call|appa
+en	ravige message maadu	message|ravi|
+en	whatsapp open maadu	open|whatsapp
+en	camera open maadu	open|camera
+en	photo tegi	photo|back
+en	selfie tegi	photo|front
+en	hinde hogu	back
+en	home ge hogu	home
+en	haadu nillisu	media|pause
+en	mundina haadu	media|next
+en	matte play maadu	media|previous
+en	naale male baruttha	rain|tomorrow
+en	ivattu weather hegide	weather|
+en	naale beligge aaru gantege ebbisu	alarm|d1 6:00|
+en	hattu nimisha timer idu	countdown|600|
+en	alarm cancel maadu	alarm|cancel|
+en	notifications odu	read|
+en	suddi helu	news|
+en	cricket score helu	score|
+en	neenu yaaru	talk|who
+en	ninna hesaru enu	talk|name
+en	hegiddiya	talk|how
+en	nillisu	stop
+en	saaku	stop
+en	kelage hogu	scroll|down
+en	mele hogu	scroll|up
+en	screenshot tegi	screenshot
+en	instagram open maadu	open|instagram
+en	phone silent maadu	ringer|silent
+en	mysore ge daari torisu	navigate|mysore
+en	pushpa ka trailer chalao	watch|pushpa ट्रेलर
+en	tumhen kisne banaya	talk|maker
+en	phone uthao	answer
+en	papa ko message karo ki main aa raha hun	message|papa|मैं आ रहा हूँ
+en	yeh app band karo	home
+en	yaar app band karo	home
+en	bluetooth chalu hai kya	state|bluetooth
+en	cal subah 6:30 baje jagana	alarm|d1 6:30|
+en	kal subah 6:30 baje jagana	alarm|d1 6:30|
+en	youtube per purane gane chalao	watch|पुराने गाने
+en	silent per lagao	ringer|silent
+en	so dollar kitne rupaye hote hain	money|100|USD|INR
+en	london mein time kya ho raha hai	clock|Europe/London|london
+en	amazon per mobile dhundho	site|amazon|mobile
+en	awaaz kam karo	volume|down
+en	gana band karo	media|pause
+en	mera phone dhundho	ring
+en	aaj kaun sa din hai	date
+en	tum kaun ho	talk|who
+en	tum kaise ho	talk|how
+en	camera kholo	open|camera
+en	whatsapp kholo	message|kholo|
+en	screenshot lo	screenshot
+en	alarm band karo	alarm|cancel|
+en	aage badhao	seek|10
+en	agla video	media|next
+en	notification dikhao	notifications
+en	battery kitni hai	battery
+en	mausam kaisa rahega kal	weather|
+en	phone silent karo	ringer|silent
+en	photo khincho	photo|back
+en	selfie lo	photo|front
+en	torch band karo	torch|off
+en	ruk jao	stop
+en	chup ho jao	stop
+en	wapas jao	back
+en	ghar jana hai	navigate|home
+en	5 minute ka timer lagao	countdown|300|
+en	shopping list mein doodh likho	list|add|doodh|shopping
+en	telugu varthalu chandugu	news|
+en	telugu varthalu	news|
+en	ravi ki message pampu	message|ravi|
+en	ravi ki message panku	message|ravi|
+en	amma ko phone chahiye	call|amma
+en	amma ku phone cheyyi	call|amma
+en	youtube lo telugu patalu vethuku	search|తెలుగు పాటలు|youtube
+en	download chupinchu	files|downloads
+en	volume ekkuva pettu	volume|up
+en	torch veyyi	torch|on
+en	torch aapu	torch|off
+en	time entha	time
+en	time enta ayindi	time
+en	repu udayam 6 gantalaku alarm pettu	alarm|d1 6:00|
+en	naku pata pettu	play|
+en	phone silent lo undha	state|silent
+en	aur skip madhu	skip
+en	ad skip madu	skip
+en	shopping list ge halu serisu	list|add|ಹಾಲು|shopping
+en	charge eshtide	battery
+en	volume jasthi madu	volume|up
+en	torch haku	torch|on
+en	torch hachu	torch|on
+en	hadu haku	play|
+en	amma ge call madu	call|amma
+en	naale beligge 6 gantege alarm idu	alarm|d1 6:00|

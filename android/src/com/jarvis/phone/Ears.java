@@ -23,9 +23,18 @@ final class Ears {
   /** spoken: after the end, how many seconds you talked. Somebody who wrote only a few letters for all that does not know the language. */
   private void swap(Collection<String> names, double spoken) {
     if (queue.isEmpty()) return; String bad = null; double worst = 9; boolean sure = false; int read = 0;
-    for (String l : far.keySet()) { Ear e = far.get(l); if (e.over()) continue; String t = Tongue.bare(e.text()); int n = letters(t); if (spoken > 1 && n < spoken * 3.5 && SystemClock.elapsedRealtime() - e.born > 500 && n / 100. < worst && !slow(e)) { worst = n / 100.; bad = l; continue; } if (n < 6) continue; read++; double f = Tongue.fit(l, t, names); if (f >= .9 && n >= 8 || Tongue.steps(l, t) != null) { sure = true; continue; } if (f < (n >= 10 ? .75 : .5) && f < worst) { worst = f; bad = l; } }
+    for (String l : far.keySet()) { Ear e = far.get(l); if (e.over()) continue; String t = Tongue.bare(e.text()); int n = letters(t); if (spoken > 1 && n < spoken * 3.5 && SystemClock.elapsedRealtime() - e.born > 500 && n / 100. < worst && !slow(e)) { worst = n / 100.; bad = l; continue; } if (n < 6) continue; read++; double f = Tongue.fit(l, t, names); if (f >= .9 && n >= 8 || Tongue.steps(l, t) != null) { sure = true; continue; } if (f < (n >= 10 ? .75 : .5) && f < worst && (f < .62 || other() > f - .3)) { worst = f; bad = l; } }
     if (near != null && queue.contains("en") && clear("en", near, names, 8)) { queue.remove("en"); queue.addFirst("en"); } if (bad == null || sure) return;
-    JarvisService.note("instead of " + bad + " (" + Math.round(worst * 100) + ", " + far.get(bad).text() + ") now " + queue.peek()); far.remove(bad).drop(); more();
+    guess(); JarvisService.note("instead of " + bad + " (" + Math.round(worst * 100) + ", " + far.get(bad).text() + ") now " + queue.peek()); far.remove(bad).drop(); more();
+  }
+  /** How well the best of the waiting languages fits what was written so far. When none does, nobody who writes fairly good words is sent away. */
+  private double other() { double v = 0; for (String l : queue) if (!l.equals("en")) for (Ear e : all()) { String t = Tongue.bare(e.text()); if (letters(t) > 3) v = Math.max(v, Tongue.fit(l, t, Collections.emptyList())); } return v; }
+  /** Only a thing in English, and less of it than you said: "notification" was the beginning of "notification odu". */
+  static boolean thin(Tongue.Said s, double spoken) { return s.lang.equals("en") && letters(s.text) < spoken * 8.5 && !s.text.toLowerCase(Locale.ROOT).matches(".*\\b(?:open|close|play|pause|stop|start|show|turn|switch|read|go|take|put|make|set|call|send|tell|what|what's|how|when|where|who|which|is|are|increase|decrease|raise|lower|next|previous|back|home|scroll|search|find|lock|unlock|enable|disable|change|cancel|delete|skip|resume|kholo|chalao|karo|madu|cheyyi)\\b.*"); }
+  /** Which of the waiting languages do the words so far sound like? "varthalu" is Telugu, no matter who writes it down. That one comes next. */
+  private void guess() {
+    if (queue.size() < 2) return; String best = null; double top = 0, first = 0; for (String l : queue) { double v = 0; if (!l.equals("en")) for (Ear e : all()) { String t = Tongue.bare(e.text()); if (letters(t) > 3) v = Math.max(v, Tongue.fit(l, t, Collections.emptyList())); } if (l.equals(queue.peek())) first = v; if (v > top) { top = v; best = l; } }
+    if (best != null && top > first + .1) { queue.remove(best); queue.addFirst(best); }
   }
   /** Does the sentence clearly go on, in the language that makes sense? */
   boolean goesOn() {
@@ -52,11 +61,11 @@ final class Ears {
   private static int letters(String t) { return Tongue.rough(t).replace(" ", "").length(); }
   /** Do two languages write the same sounds, and does it make sense in one of them? Then the others would only write them once more. English words come back this way in every alphabet. */
   private boolean agree(Map<String, List<String>> m, double spoken) {
-    List<String> b = new ArrayList<>(); List<Double> f = new ArrayList<>(); for (String l : m.keySet()) { String x = words(m.get(l).get(0)); if (letters(x) < time(spoken) * 5) continue; StringBuilder s = new StringBuilder(); for (String w : x.trim().split("\\s+")) s.append(Tongue.bones(w)); if (s.length() > 2) { b.add(s.toString()); f.add(Tongue.fit(l, x, Collections.emptyList())); } }
-    for (int x = 0; x < b.size(); x++) for (int y = 0; y < x; y++) if (Commands.like(b.get(x), b.get(y)) >= 0.78 && Math.max(f.get(x), f.get(y)) >= 0.9) return true; return false;
+    List<String> b = new ArrayList<>(); List<Double> f = new ArrayList<>(); List<Boolean> much = new ArrayList<>(); for (String l : m.keySet()) { String x = words(m.get(l).get(0)); if (letters(x) < time(spoken) * 5) continue; StringBuilder s = new StringBuilder(); for (String w : x.trim().split("\\s+")) s.append(Tongue.bones(w)); if (s.length() > 2) { b.add(s.toString()); f.add(Tongue.fit(l, x, Collections.emptyList())); much.add(x.trim().split("\\s+").length > 3 || Tongue.steps(l, x) != null); } } // two or three words that are no command may still be one in a language that has not been asked
+    for (int x = 0; x < b.size(); x++) for (int y = 0; y < x; y++) if (Commands.like(b.get(x), b.get(y)) >= 0.78 && Math.max(f.get(x), f.get(y)) >= 0.9 && (queue.isEmpty() || much.get(f.get(x) > f.get(y) ? x : y))) return true; return false;
   }
   /** Do the two that know English write nearly the same, and is it English? Then nobody else has to be asked. */
-  private boolean both(double spoken) { Ear e = far.get("en"); if (near == null || e == null || !e.sure(calm)) return false; String x = words(e.text()), y = words(near.text()); return letters(x) >= time(spoken) * 6 && Commands.like(Tongue.rough(x), Tongue.rough(y)) >= .75 && Tongue.fit("en", x, Collections.emptyList()) >= .6; }
+  private boolean both(double spoken) { Ear e = far.get("en"); if (near == null || e == null || !e.sure(calm)) return false; String x = words(e.text()), y = words(near.text()); return letters(x) >= time(spoken) * 6 && Commands.like(Tongue.rough(x), Tongue.rough(y)) >= .75 && Tongue.fit("en", x, Collections.emptyList()) >= .6 && !Tongue.foreign(x); }
   /** Has one language finished, with words that make sense and cover all you said? */
   private boolean strong(double spoken) { if (both(spoken)) return true; for (String l : far.keySet()) if (sense(far.get(l), l, spoken)) return true; return near != null && sense(near, "en", spoken); }
   private boolean sense(Ear e, String l, double spoken) { if (!e.sure(calm)) return false; List<String> h = e.heard(); if (h.isEmpty()) return false; String x = words(h.get(0)).trim(); return letters(x) >= time(spoken) * 7 && Tongue.fit(l, x, Collections.emptyList()) >= 0.9 && (x.split("\\s+").length > 2 || Tongue.steps(l, x) != null); } // the Hindi one also makes nearly good Hindi out of Telugu, so nearly is not enough, and two words that are no command are too few to be sure

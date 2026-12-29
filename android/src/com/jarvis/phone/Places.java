@@ -19,7 +19,7 @@ final class Places {
   }
   /** The place by its name in any of the four languages, also when it was written a little differently. Null when Nikhil doesn't know it. */
   static Places find(String name) {
-    String t = clean(name), k = t.toLowerCase(Locale.ROOT); if (k.isEmpty()) return null; Places p = map().get(k); if (p != null) return p; String hit = Tongue.of(k).equals("en") ? k.length() < 5 ? null : Commands.best(k, map().keySet(), 0.88) : Tongue.match(k, map().keySet()); if (hit == null) return null; p = map().get(hit); return Tongue.of(k).equals("en") ? p : new Places(t, p.lat, p.lon);
+    String t = clean(name), k = t.toLowerCase(Locale.ROOT); if (k.isEmpty()) return null; Places p = map().get(k); if (p != null) return p; String hit = Tongue.of(k).equals("en") ? k.length() < 5 ? null : Commands.best(k, map().keySet(), 0.88) : Tongue.match(k, map().keySet()); if (hit == null && k.indexOf(' ') > 0) { String[] w = t.split("\\s+"); for (int i = w.length - 1; i >= 0; i--) if (w[i].length() > 3) { p = find(base(w[i])); if (p != null) return p; } } if (hit == null) return null; p = map().get(hit); return Tongue.of(k).equals("en") ? p : new Places(t, p.lat, p.lon);
   }
   /** హైదరాబాద్‌లో, ಮೈಸೂರಿನಲ್ಲಿ, ಬೆಂಗಳೂರಲ್ಲಿ, ದೆಹಲಿಯಲ್ಲಿ: the name without "in". */
   static String base(String x) { return x.trim().replaceFirst("(?<=[ರಲಳ])ಿನ(?:ಲ್ಲಿ)?$", "ು").replaceFirst("(?<=[ರಳ])ಲ್ಲಿ$", "ು").replaceFirst("(?<=[ಿೀೆೇೈ])ಯಲ್ಲಿ$", "").replaceFirst("(?<=ೈ)ನಲ್ಲಿ$", "").replaceFirst("(?<=.{3})\u200C?(?:లోని|లో|ನಲ್ಲಿ|ದಲ್ಲಿ|ಲ್ಲಿ)$", "").trim(); }
