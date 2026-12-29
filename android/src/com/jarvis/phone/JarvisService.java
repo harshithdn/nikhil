@@ -213,6 +213,8 @@ public class JarvisService extends Service {
   static boolean near(String g) { return like(g, .5); }
   private static boolean like(String g, double much) { if (g.isEmpty()) return false; String[] w = g.trim().split("\\s+"); for (int k = 0; k < Math.min(2, w.length); k++) if (Commands.like(Commands.squash(Tongue.latin(w[k])), "nikhil") >= much || k == 1 && Commands.like(Commands.squash(Tongue.latin(w[0] + w[1])), "nikhil") >= much) return true; return false; }
 
+  /** What it understood before this, or null. */
+  String before() { synchronized (history) { return history.isEmpty() ? null : history.getFirst()[0]; } }
   /** Words that are written down exactly: typed, or corrected by you. */
   private Tongue.Said exact(String t) { String l = Tongue.of(t); Map<String, List<String>> m = new LinkedHashMap<>(); m.put(l, Collections.singletonList(t)); Tongue.Said s = Tongue.choose(m, l, open); s.sure = true; return s; }
   /** You corrected these words before, or you are doing it now: "no, I said open the camera". */
@@ -254,8 +256,8 @@ public class JarvisService extends Service {
     boolean stopping = c != null && c[0].equals("stop"); if (busy() && (stopping || c != null && c[0].equals("talk") && c[1].equals("nothing") || t.matches("(stop|cancel|wait|no stop|enough|quiet|shut up)( it| that| now| talking)?"))) { cancel(); heard = "Stopped"; beep(false); return; }
     if (stopping) { cancel(); awake = false; heard = ""; if (focus != null) { key(KeyEvent.KEYCODE_MEDIA_PAUSE); hush(false); } tell(Tongue.say(tongue, "Okay. Say Nikhil when you need me.")); return; }
     if (busy()) {
-      if (c == null || !simple(c)) { steer.add(t); note("steer"); return; } String said = t; // a simple command does not wait for Claude
-      if (c[0].matches("volume|torch|media")) { new Thread(() -> { try { act(c, said); beep(false); } catch (Exception x) { note("side " + x); } }, "side").start(); return; } cancel(); note("this first");
+      boolean plain = c != null && simple(c), in = false; if (!plain) synchronized (steer) { if (takes) in = steer.add(t); } if (in) { note("steer"); return; } String said = t; // a simple command does not wait for Claude, and nothing waits for an answer that is only being spoken
+      if (plain && c[0].matches("volume|torch|media")) { new Thread(() -> { try { act(c, said); beep(false); } catch (Exception x) { note("side " + x); } }, "side").start(); return; } cancel(); note("this first");
     }
     s.called = box || woke || first && close; used = SystemClock.elapsedRealtime(); Tongue.Said go = s; task = hand.submit(() -> run(go));
   }
@@ -266,8 +268,12 @@ public class JarvisService extends Service {
   private void log(String t, String reply) { log(t, reply, true); }
   private void log(String t, String reply, boolean ok) { Past.add(this, t, reply, tongue, ok); note("reply: " + reply); synchronized (history) { history.addFirst(new String[]{t, reply}); if (history.size() > 20) history.removeLast(); } turns++; }
 
+  private boolean takes; // the request that is running still looks at what you add to it
+  /** The next thing you said meanwhile. When there is nothing, whatever comes from now on is a request of its own, so that no sentence gets lost. */
+  private String more() { synchronized (steer) { String x = steer.poll(); if (x == null) takes = false; return x; } }
   /** One request, start to finish, on its own thread so that you can interrupt or steer it. */
-  private void run(Tongue.Said s) {
+  private void run(Tongue.Said s) { synchronized (steer) { takes = true; } try { run1(s); } finally { synchronized (steer) { takes = false; } } }
+  private void run1(Tongue.Said s) {
     if (dry) { StringBuilder b = new StringBuilder(); if (s.steps != null) for (String[] c : s.steps) b.append(b.length() > 0 ? " + " : "").append(String.join(":", c)); fuse = strays = 0; note("dry|" + s.lang + "|" + s.text + "|" + b); beep(false); return; }
     String reply, t = s.text; boolean ok = false;
     try {
@@ -280,7 +286,7 @@ public class JarvisService extends Service {
     catch (Brain.Off e) { reply = e.getMessage(); }
     catch (IOException e) { note("brain: " + e); reply = "I couldn't reach my brain. Please try again."; }
     catch (Exception e) { android.util.Log.e("Jarvis", "command failed", e); note("error " + e); reply = "Something went wrong with that."; }
-    if (reply == null) { heard = ""; mode = awake ? 2 : 1; status = awake ? "I'm listening" : "Say \"Nikhil\""; return; } strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); String shown = Tongue.say(tongue, reply), next = steer.poll(); if (next != null) { log(t, shown, ok); Tongue.Said n = new Tongue.Said(); n.text = next; n.lang = tongue; n.steps = Tongue.steps(Tongue.of(next), next); run(n); return; } log(t, shown, ok); heard = shown; if (shown.endsWith("?")) question = SystemClock.elapsedRealtime() + shown.length() * 60L;
+    if (reply == null && steer.isEmpty()) { heard = ""; mode = awake ? 2 : 1; status = awake ? "I'm listening" : "Say \"Nikhil\""; return; } strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); String shown = reply == null ? "" : Tongue.say(tongue, reply), next = more(); if (next != null) { if (reply != null) log(t, shown, ok); Tongue.Said n = new Tongue.Said(); n.text = next; n.lang = tongue; n.steps = Tongue.steps(Tongue.of(next), next); run(n); return; } log(t, shown, ok); heard = shown; if (shown.endsWith("?")) question = SystemClock.elapsedRealtime() + shown.length() * 60L;
     try { if (reply.matches("Done\\.|Locked\\.|Typed\\.|Torch .*|Opening .*|Searching .*|Tapped .*|Playing .*|Voice \\d.*|")) beep(false); else say(reply); } catch (InterruptedException e) { /* interrupted while speaking */ }
     mode = awake ? 2 : 1; status = awake ? "I'm listening" : "Say \"Nikhil\""; used = SystemClock.elapsedRealtime(); if (awake && !shown.endsWith("?") && Brain.prefs(this).getBoolean("once", false)) asleep("one request at a time, as you chose");
   }
@@ -403,7 +409,7 @@ public class JarvisService extends Service {
   private boolean simple(String[] c) {
     if (c == null) return false;
     if (c[0].equals("open")) return exactly.computeIfAbsent(c[1], x -> Commands.best(x, hints, 0.97) != null);
-    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "unlock", "scroll", "media", "torch", "screenshot", "score", "talk", "calls", "photos", "shorts", "reels", "skip", "full", "seek", "zoom", "button", "nth", "rain", "here", "clearnotes", "wallpaper", "recall", "clock", "close", "ring", "storage", "playing", "like", "loop", "again", "reject", "answer", "photo", "brief", "sum", "marks", "mark", "edit", "aloud", "lastapp", "split", "scan", "files", "lens", "state", "power", "luck", "days", "weekday", "agenda", "unit", "money").contains(c[0]) || c[0].equals("bright") || c[0].equals("switch") || c[0].equals("ringer") || c[0].equals("read") && !c[1].isEmpty() || c[0].equals("countdown") && c[1].matches("\\d+|cancel|left") && c[2].isEmpty() || c[0].equals("alarm") && c[1].matches("show|next") || c[0].equals("remind") && c[1].matches("list|cancel") && c[2].isEmpty() || c[0].equals("list") && c[1].matches("read|clear") || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
+    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "unlock", "scroll", "media", "torch", "screenshot", "score", "talk", "calls", "photos", "shorts", "reels", "skip", "full", "seek", "zoom", "button", "nth", "rain", "here", "clearnotes", "wallpaper", "recall", "clock", "close", "ring", "storage", "playing", "like", "loop", "again", "reject", "answer", "photo", "brief", "sum", "marks", "mark", "edit", "aloud", "lastapp", "split", "routines", "scan", "files", "lens", "state", "power", "luck", "days", "weekday", "agenda", "unit", "money").contains(c[0]) || c[0].equals("bright") || c[0].equals("switch") || c[0].equals("ringer") || c[0].equals("read") && !c[1].isEmpty() || c[0].equals("countdown") && c[1].matches("\\d+|cancel|left") && c[2].isEmpty() || c[0].equals("alarm") && c[1].matches("show|next") || c[0].equals("remind") && c[1].matches("list|cancel") && c[2].isEmpty() || c[0].equals("list") && c[1].matches("read|clear") || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
   }
 
   /** One phrase. Typed commands start with a tab. The microphone is never restarted. */
@@ -656,7 +662,7 @@ public class JarvisService extends Service {
   /** This phone switches screen control off in Settings, the Play Store and Termux, and gives it back about nine seconds after you leave them. */
   Hands hands() throws Sorry {
     for (int i = 0; Hands.me == null && Hands.had && i < 44 && !Thread.currentThread().isInterrupted(); i++) { if (i == 2) heard = "One moment, your phone paused screen control"; SystemClock.sleep(250); }
-    Hands h = Hands.me; if (h == null) throw new Sorry(Hands.had ? "Your phone switches off screen control in Settings, the Play Store and Termux. Leave that screen, then ask me again." : "Screen control is off. Please allow it in the Nikhil app."); return h;
+    Hands h = Hands.me; if (h == null) throw new Sorry(Hands.had ? "Your phone doesn't let me press anything while Settings, the Play Store or Termux is open. Go to the home screen yourself, then ask me again." : "Screen control is off. Please allow it in the Nikhil app."); return h;
   }
   private boolean locked() { return getSystemService(KeyguardManager.class).isKeyguardLocked(); }
   /** A locked phone: lights up the screen, brings up the unlock page and waits until you have unlocked it. Then the request goes on. */

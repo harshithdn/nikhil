@@ -1181,3 +1181,17 @@ hi	डाउनलोड दिखाओ	files|downloads
 hi	मेरी फाइल्स दिखाओ	files|
 hi	वाईफाई ऑन करो	switch|wifi|on
 hi	फोटो लो	photo|back
+en	what are my routines	routines|list
+en	show me my routines	routines|list
+en	delete the routine movie time	routines|delete|movie time
+en	show the app info of vitune	appinfo|vitune
+en	show me the information about india	-
+te	నా రొటీన్స్ చూపించు	routines|list
+kn	ನನ್ನ ರೊಟೀನ್ಸ್ ತೋರಿಸು	routines|list
+hi	मेरे रूटीन दिखाओ	routines|list
+en	that's wrong	talk|wrong
+en	that's not what i said	talk|wrong
+en	you heard me wrong	talk|wrong
+te	నేను అది అనలేదు	talk|wrong
+kn	ನಾನು ಅದು ಹೇಳಿಲ್ಲ	talk|wrong
+hi	मैंने यह नहीं कहा	talk|wrong

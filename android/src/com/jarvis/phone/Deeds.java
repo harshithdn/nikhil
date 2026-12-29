@@ -38,6 +38,9 @@ final class Deeds {
       case "reply": return reply(a, b);
       case "reject": return reject(am);
       case "photo": return photo(a, b);
+      case "routines": { List<Routine> l = Routine.all(s); if (l.isEmpty()) return by("You have no routines yet. You can make one in the app, under Plans.", "ఇంకా రొటీన్స్ ఏవీ లేవు. యాప్‌లో ప్లాన్స్ పేజీలో పెట్టుకోవచ్చు.", "ಇನ್ನೂ ರೊಟೀನ್ಸ್ ಇಲ್ಲ. ಆಪ್‌ನ ಪ್ಲಾನ್ಸ್ ಪುಟದಲ್ಲಿ ಮಾಡಬಹುದು.", "अभी कोई रूटीन नहीं है। ऐप में प्लान्स पेज पर बना सकते हैं।");
+        if (a.equals("delete")) { Map<String, String> n = new LinkedHashMap<>(); for (Routine r : l) n.put(r.name, r.name); String x = Commands.best(b, n.keySet(), .7); if (x == null) return by("You have no routine called " + b + ".", b + " అనే రొటీన్ లేదు.", b + " ಅನ್ನೋ ರೊಟೀನ್ ಇಲ್ಲ.", b + " नाम का रूटीन नहीं है।"); if (!s.confirm("Delete the routine " + x + "?")) return by("Okay, I kept it.", "సరే, అలాగే ఉంచాను.", "ಸರಿ, ಹಾಗೇ ಬಿಟ್ಟಿದ್ದೀನಿ.", "ठीक है, रहने दिया।"); Routine.remove(s, x); return by("Deleted.", "తీసేశాను.", "ತೆಗೆದಿದ್ದೀನಿ.", "हटा दिया।"); }
+        StringBuilder x = new StringBuilder(); for (Routine r : l) x.append(x.length() > 0 ? ", " : "").append(r.name); return by(l.size() == 1 ? "You have one routine: " + x + ". Say its name to start it." : "You have " + l.size() + " routines: " + x + ". Say a name to start one.", "రొటీన్స్: " + x + ". మొదలుపెట్టడానికి పేరు చెప్పండి.", "ರೊಟೀನ್ಸ್: " + x + ". ಶುರು ಮಾಡಲು ಹೆಸರು ಹೇಳಿ.", "रूटीन: " + x + "। शुरू करने के लिए नाम बोलिए।"); }
       case "scan": film(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, false); return by("Hold the camera over the code.", "కెమెరాను కోడ్ మీద పెట్టండి.", "ಕ್ಯಾಮೆರಾನ ಕೋಡ್ ಮೇಲೆ ಹಿಡೀರಿ.", "कैमरा कोड के ऊपर रखिए।");
       case "files": { if (a.equals("downloads")) try { s.go(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).setPackage("com.android.filemanager")); return "Done."; } catch (JarvisService.Sorry e) { s.go(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)); return "Done."; } Intent i = s.getPackageManager().getLaunchIntentForPackage("com.android.filemanager"); if (i == null) i = s.getPackageManager().getLaunchIntentForPackage("com.google.android.apps.nbu.files"); s.go(i != null ? i : new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)); return "Done."; }
       case "lens": return lens(a);
@@ -112,10 +115,16 @@ final class Deeds {
     BUTTONS.put("like", "(?i)like(?: this (?:video|reel|post)(?: along with .*)?)?(?:\\W.*)?"); BUTTONS.put("dislike", "(?i)dislike(?: this video)?(?:\\W.*)?"); BUTTONS.put("subscribe", "(?i)subscribe(?: to .*)?"); BUTTONS.put("comments", "(?i)(?:view )?(?:all )?(?:[\\d.,kmKM]+ )?comments?(?:\\W.*)?"); BUTTONS.put("captions", "(?i)(?:turn (?:on|off) |show |hide )?(?:closed )?(?:captions|subtitles?)(?:\\W.*)?"); BUTTONS.put("next", "(?i)next(?: page)?(?: [>›»])?|more (?:search )?results|load more|show more|see more results");
   }
   /** Small talk, in your language. */
-  private String talk(String kind) {
+  private String talk(String kind) throws Exception {
+    if (kind.equals("wrong")) return mended();
     String x = Chat.say(kind, s.tongue()); if (s.tongue().equals("hi") && Tongue.woman) x = Tongue.her(x);
-    if (kind.equals("can")) try { s.go(new Intent(s, MainActivity.class).putExtra("tab", "explore")); } catch (JarvisService.Sorry e) { /* the answer is enough */ }
+    if (kind.equals("can") && Hands.me != null) try { s.go(new Intent(s, MainActivity.class).putExtra("tab", "explore")); } catch (JarvisService.Sorry e) { /* the answer is enough */ }
     if (kind.equals("night")) { AlarmManager.AlarmClockInfo n = s.getSystemService(AlarmManager.class).getNextAlarmClock(); if (n != null && n.getTriggerTime() - System.currentTimeMillis() < 16 * 3600000L) { Plan.Item i = new Plan.Item(); i.at = n.getTriggerTime(); String t = at(i); x += by(" Your alarm is set " + (t.startsWith("at ") ? "for" + t.substring(2) : "for " + t) + ".", " మీ అలారం " + t + " ఉంది.", " ನಿಮ್ಮ ಅಲಾರಂ " + t + " ಇದೆ.", " आपका अलार्म " + t + " का है।"); } } return x;
+  }
+  /** "That's wrong": asks what you said, remembers it for the words it had heard, and does it. */
+  private String mended() throws Exception {
+    String old = s.before(), x = s.words(by("Sorry. What did you say?", "క్షమించండి. మీరు ఏమన్నారు?", "ಕ್ಷಮಿಸಿ. ನೀವು ಏನು ಹೇಳಿದ್ರಿ?", "माफ़ कीजिए। आपने क्या कहा था?")); if (x == null) return by("Okay.", "సరే.", "ಸರಿ.", "ठीक है।"); String y = Tongue.iSaid(x); if (y != null) x = y;
+    if (old != null && (Tongue.steps(Tongue.of(old), old) == null || Commands.like(Commands.squash(Tongue.latin(old)), Commands.squash(Tongue.latin(x))) > .45)) Past.fix(s, old, x); JarvisService.typed.offer(x); return "";
   }
   /** Rupees are counted in lakhs: 2,00,000. */
   private static String big(long n, String money) { return money.equals("INR") && n >= 100000 ? String.format(Locale.ENGLISH, "%,d", n / 1000).replace(",", "").replaceAll("(?<=\\d)(?=(\\d\\d)+$)", ",") + "," + String.format(Locale.ENGLISH, "%03d", n % 1000) : String.format(Locale.ENGLISH, "%,d", n); }
