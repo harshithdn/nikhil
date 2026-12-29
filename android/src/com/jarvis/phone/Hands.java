@@ -26,28 +26,34 @@ public class Hands extends AccessibilityService {
     try { eyes.submit(() -> { try { Thread.sleep(200); List<String> l = new ArrayList<>(); for (AccessibilityNodeInfo n : all()) { String s = n.isVisibleToUser() ? tidy(label(n)) : ""; if (s.length() > 2 && s.length() < 45 && !s.contains("hidden]") && !l.contains(s)) l.add(s); if (l.size() >= 70) break; } onScreen = l; } catch (InterruptedException | RuntimeException x) { /* only a help for hearing */ } finally { looked = SystemClock.uptimeMillis(); looking = false; } }); } catch (RejectedExecutionException x) { looking = false; }
   }
   @Override public void onInterrupt() {}
-  @Override public void onDestroy() { me = null; marks.end(); eyes.shutdownNow(); ui.removeCallbacksAndMessages(null); if (strip != null) try { getSystemService(WindowManager.class).removeView(strip); } catch (IllegalArgumentException e) { /* already gone */ } super.onDestroy(); }
+  @Override public void onDestroy() { me = null; marks.end(); eyes.shutdownNow(); ui.removeCallbacksAndMessages(null); if (orb != null) for (View v : new View[]{orb, strip}) try { getSystemService(WindowManager.class).removeView(v); } catch (IllegalArgumentException e) { /* already gone */ } super.onDestroy(); }
 
-  private final Handler ui = new Handler(Looper.getMainLooper()); private LinearLayout strip; private Orb orb; private TextView words; private volatile long changed;
+  private final Handler ui = new Handler(Looper.getMainLooper()); private FrameLayout strip; private volatile Orb orb; private TextView words; private volatile long changed;
   int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
-  /** A small floating button on every screen: shows what Nikhil hears and does. Tap it to talk or to stop. Hold and move it up or down. */
+  private static final int BIG = 64, SMALL = 48; private final WindowManager.LayoutParams spot = window(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE), beside = window(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); private int high; private long touched; private boolean big = true, wanted; private volatile boolean aside;
+  private static WindowManager.LayoutParams window(int flags) { WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, flags, PixelFormat.TRANSLUCENT); p.gravity = Gravity.END | Gravity.TOP; return p; }
+  /** A small floating button on every screen: shows what Nikhil hears and does. Tap it to talk or to stop. Hold and move it up or down. The words next to it let every touch through to the app under them. */
   private void bubble() {
-    WindowManager w = getSystemService(WindowManager.class); strip = new LinearLayout(this); strip.setGravity(Gravity.CENTER_VERTICAL); words = new TextView(this); words.setTextColor(0xFFEAF0FA); words.setTextSize(15); words.setMaxLines(4); words.setEllipsize(TextUtils.TruncateAt.START); words.setMaxWidth(dp(250)); words.setPadding(dp(14), dp(8), dp(14), dp(8));
-    GradientDrawable g = new GradientDrawable(); g.setColor(0xF2140B2C); g.setStroke(dp(1), 0x66B79BFF); g.setCornerRadius(dp(18)); words.setBackground(g); words.setVisibility(View.GONE); strip.addView(words); orb = new Orb(this); orb.setContentDescription("Nikhil: tap to talk or stop"); strip.addView(orb, new LinearLayout.LayoutParams(dp(64), dp(64)));
-    WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT); p.gravity = Gravity.END | Gravity.TOP; p.y = Brain.prefs(this).getInt("y", dp(420));
+    words = new TextView(this); words.setTextColor(0xFFEAF0FA); words.setTextSize(15); words.setMaxLines(4); words.setEllipsize(TextUtils.TruncateAt.START); words.setMaxWidth(dp(250)); words.setPadding(dp(14), dp(8), dp(14), dp(8));
+    GradientDrawable g = new GradientDrawable(); g.setColor(0xF2140B2C); g.setStroke(dp(1), 0x66B79BFF); g.setCornerRadius(dp(18)); words.setBackground(g); strip = new FrameLayout(this); strip.addView(words, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL)); strip.setVisibility(View.GONE);
+    orb = new Orb(this); orb.setContentDescription("Nikhil: tap to talk or stop"); orb.setVisibility(View.GONE); high = Brain.prefs(this).getInt("y", dp(420)); wanted = Brain.prefs(this).getBoolean("orb", true);
     orb.setOnTouchListener(new View.OnTouchListener() { float y0; int p0; boolean moved; public boolean onTouch(View v, MotionEvent e) {
-      if (e.getAction() == MotionEvent.ACTION_DOWN) { y0 = e.getRawY(); p0 = p.y; moved = false; }
-      else if (e.getAction() == MotionEvent.ACTION_MOVE && (moved || Math.abs(e.getRawY() - y0) > dp(10))) { moved = true; p.y = Math.max(0, p0 + (int) (e.getRawY() - y0)); w.updateViewLayout(strip, p); }
-      else if (e.getAction() == MotionEvent.ACTION_UP) { if (moved) Brain.prefs(Hands.this).edit().putInt("y", p.y).apply(); else v.performClick(); } return true; } });
+      touched = SystemClock.uptimeMillis(); if (e.getAction() == MotionEvent.ACTION_DOWN) { y0 = e.getRawY(); p0 = high; moved = false; }
+      else if (e.getAction() == MotionEvent.ACTION_MOVE && (moved || Math.abs(e.getRawY() - y0) > dp(10))) { moved = true; high = Math.max(0, p0 + (int) (e.getRawY() - y0)); place(); }
+      else if (e.getAction() == MotionEvent.ACTION_UP) { if (moved) Brain.prefs(Hands.this).edit().putInt("y", high).apply(); else v.performClick(); } return true; } });
     orb.setOnClickListener(v -> { JarvisService s = JarvisService.me; if (s != null) s.tapped(); else if (!JarvisService.running) startActivity(new Intent(this, MainActivity.class).putExtra("start", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
-    if (!Brain.prefs(this).getBoolean("orb", true)) strip.setVisibility(View.GONE); try { w.addView(strip, p); } catch (WindowManager.BadTokenException e) { strip = null; return; } ui.post(tick);
+    beside.x = dp(BIG + 2); beside.height = dp(120); measure(); WindowManager w = getSystemService(WindowManager.class); try { w.addView(strip, beside); w.addView(orb, spot); } catch (WindowManager.BadTokenException e) { orb = null; return; } ui.post(tick);
   }
+  private void measure() { int d = dp(big ? BIG : SMALL); spot.width = spot.height = d; spot.y = high + (dp(BIG) - d) / 2; beside.y = Math.max(0, high + dp(BIG) / 2 - dp(60)); orb.setAlpha(big ? 1 : .6f); }
+  private void place() { measure(); WindowManager w = getSystemService(WindowManager.class); try { w.updateViewLayout(orb, spot); w.updateViewLayout(strip, beside); } catch (IllegalArgumentException e) { /* not there yet */ } }
   /** Shows the floating button or takes it away, as you choose under Settings. */
-  void button(boolean on) { ui.post(() -> { if (strip != null) strip.setVisibility(on ? View.VISIBLE : View.GONE); }); }
+  void button(boolean on) { ui.post(() -> { wanted = on; if (orb != null) { ui.removeCallbacks(tick); tick.run(); } }); }
   private String shown = ""; private long since;
   private final Runnable tick = new Runnable() { public void run() {
-    boolean active = JarvisService.running && JarvisService.mode > 1; String t = JarvisService.running ? JarvisService.heard : ""; if (!t.equals(shown)) { shown = t; since = SystemClock.uptimeMillis(); words.setText(t); }
-    words.setVisibility(!t.isEmpty() && (JarvisService.mode > 2 || SystemClock.uptimeMillis() - since < 6000) ? View.VISIBLE : View.GONE); orb.setVisibility(MainActivity.shown ? View.INVISIBLE : View.VISIBLE); if (MainActivity.shown) words.setVisibility(View.GONE); orb.invalidate(); ui.postDelayed(this, active ? 90 : 500);
+    boolean active = JarvisService.running && JarvisService.mode > 1; String t = JarvisService.running ? JarvisService.heard : ""; long now = SystemClock.uptimeMillis(); if (!t.equals(shown)) { shown = t; since = now; words.setText(t); }
+    // Gone, not only invisible: an invisible window still catches the touches. Asleep it is small and pale, and away while a video or a game fills the screen sideways.
+    boolean lying = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE, away = aside || !wanted || MainActivity.shown || lying && !active, wide = active || now - touched < 3000;
+    if (wide != big) { big = wide; place(); } orb.setVisibility(away ? View.GONE : View.VISIBLE); strip.setVisibility(!away && !t.isEmpty() && (JarvisService.mode > 2 || now - since < 6000) ? View.VISIBLE : View.GONE); orb.invalidate(); ui.postDelayed(this, active ? 90 : 500);
   } };
   /** Circles something on the screen. */
   void ring(AccessibilityNodeInfo n, int ms) {
@@ -233,12 +239,12 @@ public class Hands extends AccessibilityService {
   boolean press(Rect b, int ms, int times) { return !b.isEmpty() && root() != null && touch(b.centerX(), b.centerY(), b.centerX(), b.centerY(), ms, times); }
   boolean hold(AccessibilityNodeInfo n, Rect b) { for (AccessibilityNodeInfo x = n; x != null; x = x.getParent()) if (x.isLongClickable()) { if (x.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)) return true; break; } return press(b, 750, 1); }
   boolean touch(float x, float y, float x2, float y2, int ms, int times) {
-    int[] at = new int[2]; boolean under = false; if (strip != null) { strip.getLocationOnScreen(at); under = strip.getVisibility() == View.VISIBLE && x >= at[0] && x <= at[0] + strip.getWidth() && y >= at[1] && y <= at[1] + strip.getHeight(); }
+    int[] at = new int[2]; boolean under = false; Orb o = orb; if (o != null) { o.getLocationOnScreen(at); under = o.getVisibility() == View.VISIBLE && x >= at[0] && x <= at[0] + o.getWidth() && y >= at[1] && y <= at[1] + o.getHeight(); }
     CountDownLatch done = new CountDownLatch(1); boolean[] ok = {false}; GestureDescription.Builder g = new GestureDescription.Builder(); for (int i = 0; i < times; i++) { Path p = new Path(); p.moveTo(x, y); if (x != x2 || y != y2) p.lineTo(x2, y2); g.addStroke(new GestureDescription.StrokeDescription(p, i * (ms + 90L), ms)); }
     try {
-      if (under) { ui.post(() -> strip.setVisibility(View.GONE)); Thread.sleep(140); } // the floating button must not catch the touch
+      if (under) { aside = true; ui.post(() -> o.setVisibility(View.GONE)); Thread.sleep(140); } // the floating button must not catch the touch
       if (!dispatchGesture(g.build(), new GestureResultCallback() { @Override public void onCompleted(GestureDescription d) { ok[0] = true; done.countDown(); } @Override public void onCancelled(GestureDescription d) { done.countDown(); } }, ui)) return false; done.await(ms * times + 1500L, TimeUnit.MILLISECONDS); return ok[0];
-    } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; } finally { if (under) ui.post(() -> strip.setVisibility(View.VISIBLE)); }
+    } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; } finally { aside = false; }
   }
   /** Writes in the box you mean, else where the cursor is, else in the first box on the screen. Waits a moment for one to appear, for example after pressing a search picture. */
   boolean type(String text, AccessibilityNodeInfo box) throws InterruptedException {
