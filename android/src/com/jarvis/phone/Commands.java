@@ -58,7 +58,7 @@ final class Commands {
     if (is(t, "(show )?(the )?recent(s| apps)")) return c("recents");
     if (is(t, "(show |open )?(me )?(the |my )?notifications?")) return c("notifications");
     if (is(t, "(?:un|an|on|and|en) ?lock(?:ed)?(?: (?:it|(?:my |the |this )?(?:phone|mobile|screen|display|device)))?|(?:turn on|switch on|wake up|light up|wake)(?: my| the| this)? (?:phone|mobile|screen|display)|(?:phone|mobile|screen) unlock|open the lock")) return c("unlock");
-    if (is(t, "lock( it| screen| the screen| the phone| my phone)?")) return c("lock");
+    if (is(t, "lock( it| screen| (the|my) (screen|phone|device|mobile|mobile phone))?( now| please)?")) return c("lock");
     if ((m = m("(?:scroll|go|move|swipe)(?: the (?:page|screen))? (up|down|left|right)(?: (?:a )?(?:bit|little|more|again))*", t)) != null) { String d = m.group(1); return c("scroll", !t.startsWith("swipe") ? d : d.equals("up") ? "down" : d.equals("down") ? "up" : d.equals("left") ? "right" : "left"); }
     if ((m = m("(next|previous)(?: (?:reel|short|post|(status|story)))", t)) != null) return c("scroll", m.group(1).equals("next") ? m.group(2) != null ? "right" : "down" : m.group(2) != null ? "left" : "up");
     String few = "(?: (?:a )?(?:little|bit|lot|more|again|bit more|little more|little bit|please))*", vol = "(?:the |my |your )?(?:volume|sound|music|audio)";

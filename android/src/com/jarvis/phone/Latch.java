@@ -29,5 +29,9 @@ final class Latch {
     try { String[] p = s.split(":"); SecretKey k = key(false); if (k == null) { forget(c); return null; } Cipher x = Cipher.getInstance("AES/GCM/NoPadding"); x.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, Base64.getDecoder().decode(p[0]))); b = x.doFinal(Base64.getDecoder().decode(p[1])); return Arrays.copyOfRange(b, 1, 1 + b[0]); }
     catch (Exception e) { JarvisService.note("the lock could not be read: " + e.getClass().getSimpleName()); return null; } finally { if (b != null) Arrays.fill(b, (byte) 0); }
   }
-  static void forget(Context c) { Brain.prefs(c).edit().remove(NAME).apply(); try { KeyStore k = KeyStore.getInstance("AndroidKeyStore"); k.load(null); k.deleteEntry(NAME); } catch (Exception e) { /* there was none */ } }
+  /** How to press the number keys: 0 the keys themselves, 1 a touch where they are. */
+  static int way(Context c) { return Brain.prefs(c).getInt("latchway", 0); }
+  /** Did it open the phone? When nothing happened twice in a row, the answer is false and it is thrown away, so that the phone never locks itself for long. */
+  static boolean tried(Context c, boolean open) { int bad = open ? 0 : Brain.prefs(c).getInt("latchbad", 0) + 1; SharedPreferences.Editor e = Brain.prefs(c).edit().putInt("latchbad", bad); if (!open) e.putInt("latchway", 1 - way(c)); e.apply(); return bad < 2; }
+  static void forget(Context c) { Brain.prefs(c).edit().remove(NAME).remove("latchbad").remove("latchway").apply(); try { KeyStore k = KeyStore.getInstance("AndroidKeyStore"); k.load(null); k.deleteEntry(NAME); } catch (Exception e) { /* there was none */ } }
 }

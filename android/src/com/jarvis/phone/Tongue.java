@@ -67,7 +67,7 @@ final class Tongue {
     String[] w = t.trim().split("\\s+"); for (int k = Math.min(3, w.length); k > 0; k--) if (WAKE.matcher(latin(String.join(" ", Arrays.copyOf(w, k))).toLowerCase(Locale.ROOT).replaceAll("[^a-z ]", "")).matches()) return k; return 0;
   }
   /** What is left after the name. */
-  static String strip(String t) { int k = wake(t); if (k == 0) return t.trim(); String[] w = t.trim().split("\\s+"); return String.join(" ", Arrays.copyOfRange(w, k, w.length)); }
+  static String strip(String t) { int k = wake(t); if (k == 0) return t.trim(); String[] w = t.trim().split("\\s+"); if (k == 1 && w.length > 2 && w[1].matches("(?i)కి|కు|కీ|ಗೆ|ಕೆ|को|ko|ki|ku|ge")) return t.trim(); return String.join(" ", Arrays.copyOfRange(w, k, w.length)); }
 
   // ---- words ----
   private static final String LOAN = "OPEN=op[ea]n;SHUT=klo[sj];PLAY=ple|pley|play;STOP=st[ao]p;PAUSE=p[ao]j|paus;NEXT=nekst|neks|next;PREV=pr[ie]viy?[aou]s|previous;MUSIC=my?u[sj]ik|music|s[ao]ng|s[ao]ngs;VOLUME=v[ao]l[iy]?um|volume|s[ao]u?nd|savund|sound;MUTE=my?ut|mute;TORCH=t[ao]rc|t[ao]rs|tac|flas|flasl[ai]+t|lait|light;ON=[ao]n;OFF=[ao]f;START=st[ao]rt|stat"
@@ -99,7 +99,10 @@ final class Tongue {
   private static String meant(String l, String w) { for (String[][] t : new String[][][]{WORDS.get(l), LOANS}) for (String[] x : t) if (Commands.is(w, x[1])) return x[0]; return Commands.is(w, "\\d+") ? "NUM" : ""; }
 
   /** A short command in Telugu, Kannada or Hindi as a command from the fixed list, or null. Every word has to be understood, so a longer request goes to Claude. */
+  private static final Map<String, String> SOMEBODY = Map.of("en", "ravi", "te", "రవి", "kn", "ರವಿ", "hi", "रवि");
   static String[] parse(String l, String text) {
+    String[] his = text.trim().split("\\s+"); if (his.length > 2 && his[1].matches("(?i)కి|కు|కీ|ಗೆ|ಕೆ|को|ko|ki|ku|ge") && wake(his[0]) == 1) { // somebody with the assistant's own name, for example a contact
+      String[] c = parse(l, SOMEBODY.getOrDefault(l, "ravi") + " " + String.join(" ", Arrays.copyOfRange(his, 1, his.length))); if (c != null) for (int i = 1; i < c.length; i++) c[i] = c[i].replaceFirst("(?i)ravi|రవి|ರವಿ|रवि", latin(his[0]).toLowerCase(Locale.ROOT)); return c; }
     if (!WORDS.containsKey(l)) return null; String[] w = text.trim().split("\\s+"); if (text.trim().isEmpty() || w.length > 9) return null; String who = voice(w); if (who != null) return c("voice", who); Set<String> k = new HashSet<>(); int from = -1, to = -1, verb = -1; String num = ""; boolean own = !of(text).equals("en");
     for (int i = 0; i < w.length; i++) {
       String r = rough(w[i]), m = r.isEmpty() ? "FILL" : meaning(l, r); if (m.equals("AND")) return null; if (m.equals("NUM")) num = r; if (m.isEmpty()) { if (from >= 0 && to != i - 1) return null; if (from < 0) from = i; to = i; continue; }
@@ -245,10 +248,10 @@ final class Tongue {
   /** The words without the name, also when it came out as another word. */
   static String bare(String t) { String x = strip(t).trim(); if (wake(t) > 0) return x; int k = x.indexOf(' '); return LIKE.matcher(plain(k < 0 ? x : x.substring(0, k))).matches() ? k < 0 ? "" : x.substring(k + 1) : x; }
   /** A command that needs nothing more, so what stands in front of it is no part of it. */
-  private static boolean complete(String l, String t) { List<String[]> c = steps(l, t); if (c == null || c.size() != 1) return false; String[] s = c.get(0); return s[0].matches("play|media|volume|time|date|battery|home|back|torch|weather|news|score|scroll|recents|notifications|screenshot|lock|brief") && (s.length < 2 || s[1].isEmpty() || !s[0].equals("play")); }
+  private static boolean complete(String l, String t) { List<String[]> c = steps(l, t); if (c == null || c.size() != 1) return false; String[] s = c.get(0); return s[0].matches("play|media|volume|time|date|battery|home|back|torch|weather|news|score|scroll|recents|notifications|screenshot|lock|unlock|brief") && (s.length < 2 || s[1].isEmpty() || !s[0].equals("play")); }
   /** Nobody wrote the name, but there is a complete command, and others wrote one or two words in front of it on which no two languages agree: "little play song", ఇక్కడ ప్లే సాంగ్ and "play song". Those words were the name. */
   private static String core(Map<String, List<String>> heard) {
-    for (String l : heard.keySet()) for (int j = 0; j < heard.get(l).size() && j < 3; j++) { String g = heard.get(l).get(j).trim(); int n = g.split("\\s+").length; for (int k = 1; k <= 2 && n - k > 1; k++) { String rest = less(g, k); if (LIKE.matcher(plain(g.substring(0, g.length() - rest.length()))).matches() && complete(l, rest)) return plain(rest); } }
+    for (String l : heard.keySet()) for (int j = 0; j < heard.get(l).size() && j < 3; j++) { String g = heard.get(l).get(j).trim(); int n = g.split("\\s+").length; for (int k = 1; k <= 2 && n - k > 0; k++) { String rest = less(g, k); if (n - k == 1 && !rest.matches("(?i)lock|unlock|back|stop|pause|next|लॉक|लाक|లాక్|ಲಾಕ್")) continue; if (LIKE.matcher(plain(g.substring(0, g.length() - rest.length()))).matches() && complete(l, rest)) return plain(rest); } }
     for (String l : heard.keySet()) for (int j = 0; j < heard.get(l).size() && j < 4; j++) {
       String g = heard.get(l).get(j), r = plain(g), b = joined(g); int n = g.trim().split("\\s+").length; if (n < 2 || n > 6) continue; List<String> odd = new ArrayList<>(); boolean first = false;
       for (String o : heard.keySet()) for (int i = 0; i < heard.get(o).size() && i < 4; i++) { String x = heard.get(o).get(i).trim(), y; int k = x.split("\\s+").length - n; if (k < 1 || k > 2) continue; y = less(x, k); if (Commands.like(plain(y), r) < .8 && Commands.like(joined(y), b) < .9) continue; first |= i == 0; odd.add(plain(x.substring(0, x.length() - y.length()))); }
@@ -265,7 +268,13 @@ final class Tongue {
   }
   /** Chooses between what each recogniser heard. now: the language of the last request. */
   static Said choose(Map<String, List<String>> heard, String now, Collection<String> names) { return choose(heard, now, names, false); }
+  /** The phone is locked. Then a short sentence that ends in "unlock" means only that, whatever its name in front came out as: "lekin unlock", "natural unlock". And "विक्रम लॉक" too, because it is locked already. */
+  static volatile boolean locked;
+  private static final Pattern UNLOCK = Pattern.compile("(?i)(?:.* )?(?:(?:un|on|an|en|in|and)[ -]?lo(?:ck|k|g)\\w*|unlo\\w*|un-?bl?o\\w*|अन[ -]?(?:ब्)?लॉ?क|अनलोक|अन ?ब्लॉक|అన్[ \u200c]?లా[కగ]్?|అన్[ \u200c]?లోక్|అన్లా[కగ]్?|ಅನ್[ \u200c]?ಲಾ[ಕಗ]್?|ಅನ್ಲಾ[ಕಗ]್?)(?: (?:it|phone|my phone|the phone|mobile|please|now|karo|कर|करो|कर दो|చెయ్యి|చెయ్|చేయి|ಮಾಡು|ಮಾಡಿ))?"),
+    LOCK = Pattern.compile("(?i)\\S+ (?:lock|block|लॉक|ब्लॉक|లాక్|ಲಾಕ್)"), NEVER = Pattern.compile("(?i).*\\b(?:don'?t|not|never|how|why|when|what|who|should|did|has|was)\\b.*|.*(?:कैसे|मत|क्यों|कब|ఎలా|వద్దు|ఎందుకు|ಹೇಗೆ|ಬೇಡ|ಯಾಕೆ).*");
+  static boolean unlocks(Collection<List<String>> heard) { boolean yes = false; for (List<String> l : heard) for (int j = 0; j < l.size() && j < 4; j++) { String t = l.get(j).trim(); int n = t.split("\\s+").length; if (NEVER.matcher(t).matches()) return false; yes |= n <= 4 && UNLOCK.matcher(t).matches() || n == 2 && LOCK.matcher(t).matches(); } return yes; }
   static Said choose(Map<String, List<String>> all, String now, Collection<String> names, boolean called) {
+    if (locked && unlocks(all.values())) { Said u = new Said(); u.lang = now; u.text = "unlock"; u.all.put("en", "unlock"); u.steps = new ArrayList<>(); u.steps.add(new String[]{"unlock"}); return u; }
     Map<String, List<String>> heard = hours(after(all, called));
     Said s = new Said(); double top = 0, best = -1, second = 0; Map<String, Double> score = new HashMap<>();
     for (String l : heard.keySet()) { List<String> h = heard.get(l); if (h.isEmpty() || h.get(0).trim().isEmpty()) continue; h = heard.put(l, better(l, h, names)) == null ? h : heard.get(l); String t = strip(h.get(0).trim()); s.all.put(l, t); if (h.size() > 1 && steps(l, t) == null) for (int j = 1; j < h.size() && j < 3; j++) { String x = strip(h.get(j).trim()); if (rough(x).length() > rough(t).length() * 1.3 && steps(l, x) != null) { t = x; break; } } List<String[]> did = steps(l, t); boolean cmd = did != null; double f = cmd ? own(did) ? .6 + .4 * fit(l, t, names) : 1 : fit(l, t, names), v = Commands.squash(rough(t)).length() * (0.25 + 0.75 * f); score.put(l, v); top = Math.max(top, v); }
@@ -465,6 +474,10 @@ final class Tongue {
     {"It's (\\d+:\\d+) [AP]M", "టైమ్ $1 అయింది.", "ಸಮಯ $1 ಆಗಿದೆ.", "अभी $1 हुए हैं।"},
     {"Your battery is at (\\d+) percent\\.", "బ్యాటరీ $1 శాతం ఉంది.", "ಬ್ಯಾಟರಿ $1 ಪರ್ಸೆಂಟ್ ಇದೆ.", "बैटरी $1 प्रतिशत है।"},
     {"(.+) is a payment or banking app, so I leave that to you\\.", "$1 పేమెంట్ లేదా బ్యాంక్ యాప్, అది మీరే ఓపెన్ చేయండి.", "$1 ಪೇಮೆಂಟ್ ಅಥವಾ ಬ್ಯಾಂಕ್ ಆಪ್, ಅದನ್ನು ನೀವೇ ಓಪನ್ ಮಾಡಿ.", "$1 पेमेंट या बैंक का ऐप है, उसे आप खुद खोलिए।"},
+    {"Call (.+), the number ending in ([\\d ]+)\\? Yes or no\\?", "$1 కి, $2 తో ముగిసే నంబర్‌కి కాల్ చేయనా? అవునా, వద్దా?", "$1 ಗೆ, $2 ರಲ್ಲಿ ಮುಗಿಯುವ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಮಾಡಲಾ? ಹೌದಾ, ಬೇಡವಾ?", "$1 को, $2 पर ख़त्म होने वाले नंबर पर कॉल करूँ? हाँ या नहीं?"},
+    {"(.+) has (\\d) numbers: (.+)\\. Which one\\?", "$1 కి $2 నంబర్లు ఉన్నాయి: $3. ఏ నంబర్?", "$1 ಗೆ $2 ನಂಬರ್ ಇವೆ: $3. ಯಾವ ನಂಬರ್?", "$1 के $2 नंबर हैं: $3. कौन सा नंबर?"},
+    {"I didn't hear which number, so I stopped\\.", "ఏ నంబరో వినపడలేదు, అందుకే ఆపేశాను.", "ಯಾವ ನಂಬರ್ ಅಂತ ಕೇಳಿಸಲಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದೆ.", "कौन सा नंबर, यह सुनाई नहीं दिया, इसलिए रुक गया।"},
+    {"(.+) has no phone number\\.", "$1 కి ఫోన్ నంబర్ లేదు.", "$1 ಗೆ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ.", "$1 का कोई फ़ोन नंबर नहीं है।"},
     {"Call (.+)\\? Yes or no\\?", "$1 కి కాల్ చేయనా? అవునా, వద్దా?", "$1 ಗೆ ಕಾಲ್ ಮಾಡಲಾ? ಹೌದಾ, ಬೇಡವಾ?", "$1 को कॉल करूँ? हाँ या नहीं?"},
     {"Okay, I won't call\\.", "సరే, కాల్ చేయను.", "ಸರಿ, ಕಾಲ್ ಮಾಡಲ್ಲ.", "ठीक है, कॉल नहीं करूँगा।"},
     {"Calling (.+)\\.", "$1 కి కాల్ చేస్తున్నాను.", "$1 ಗೆ ಕಾಲ್ ಮಾಡ್ತಿದ್ದೀನಿ.", "$1 को कॉल कर रहा हूँ।"},
@@ -483,6 +496,9 @@ final class Tongue {
     {"I couldn't hear that clearly\\. .*", "సరిగ్గా వినిపించలేదు. కొంచెం దగ్గరగా మళ్ళీ ప్రయత్నించండి.", "ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹತ್ತಿರದಿಂದ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "ठीक से सुनाई नहीं दिया। थोड़ा पास से फिर कोशिश कीजिए।"},
     {"That sounded different each time\\. .*", "ప్రతిసారి వేరేగా వినిపించింది. దయచేసి మళ్ళీ ప్రయత్నించండి.", "ಪ್ರತಿ ಸಲ ಬೇರೆ ಬೇರೆ ಥರ ಕೇಳಿಸಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "हर बार अलग सुनाई दिया। कृपया एक बार फिर कोशिश कीजिए।"},
     {"Please unlock your phone\\.", "ఫోన్ అన్‌లాక్ చేయండి.", "ಫೋನ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.", "फ़ोन अनलॉक कीजिए।"},
+    {"Please unlock it yourself this time\\. I'm learning your voice\\.", "ఈసారి మీరే అన్‌లాక్ చేయండి. మీ గొంతు నేర్చుకుంటున్నా.", "ಈ ಸಲ ನೀವೇ ಅನ್‌ಲಾಕ್ ಮಾಡಿ. ನಿಮ್ಮ ಧ್ವನಿ ಕಲಿಯುತ್ತಿದ್ದೇನೆ.", "इस बार आप ही अनलॉक कीजिए। आपकी आवाज़ की पहचान हो रही है।"},
+    {"I'm not sure that was you\\. Please unlock it yourself\\.", "అది మీరేనా అని నాకు నమ్మకం లేదు. మీరే అన్‌లాక్ చేయండి.", "ಅದು ನೀವೇನಾ ಅಂತ ಖಾತ್ರಿ ಇಲ್ಲ. ನೀವೇ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.", "पक्का नहीं है कि वह आप थे। कृपया आप ही अनलॉक कीजिए।"},
+    {"Got it\\. From now on I open it when I hear you\\.", "సరే. ఇకపై మీ గొంతు వినగానే నేనే తెరుస్తాను.", "ಆಯ್ತು. ಇನ್ಮೇಲೆ ನಿಮ್ಮ ಧ್ವನಿ ಕೇಳಿದರೆ ನಾನೇ ತೆರೆಯುತ್ತೇನೆ.", "ठीक है। अब से आपकी आवाज़ सुनकर फ़ोन खुल जाएगा।"},
     {"Okay, your phone is still locked\\.", "సరే, ఫోన్ ఇంకా లాక్‌లోనే ఉంది.", "ಸರಿ, ಫೋನ್ ಇನ್ನೂ ಲಾಕ್ ಆಗಿದೆ.", "ठीक है, फ़ोन अभी भी लॉक है।"},
     {"Your phone is already unlocked\\.", "ఫోన్ ఇప్పటికే అన్‌లాక్‌లో ఉంది.", "ಫೋನ್ ಈಗಾಗಲೇ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ.", "फ़ोन पहले से अनलॉक है।"},
     {"Please unlock your phone first\\.", "ముందు ఫోన్ అన్‌లాక్ చేయండి.", "ಮೊದಲು ಫೋನ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.", "पहले फ़ोन अनलॉक कीजिए।"},

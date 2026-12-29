@@ -2,7 +2,7 @@
 
 Nikhil is the user's voice assistant for their Android phone (vivo, Android 16). It was called Jarvis, so the package is still `com.jarvis.phone`. Read this whole file before you start. It carries on work from another laptop.
 
-**Start of work:** `git pull`. **End of a piece of work:** commit, and push after the user said yes, so they can carry on from any laptop. The repository is public. Never commit the key, the token, logs, recordings, a voice print or phone screenshots (`.gitignore` covers them).
+**Start of work:** `git pull`. **End of a piece of work:** commit, and push after the user said yes, so they can carry on from any laptop. They upload with GitHub Desktop: you commit, they click "Push origin", you check with `git ls-remote origin main`. The repository is public. Never commit the key, the token, logs, recordings, a voice print or phone screenshots (`.gitignore` covers them).
 
 ## The user
 - Not technical. Reply short and plain, and say honestly what was tested and what was not.
@@ -50,7 +50,7 @@ Nikhil is the user's voice assistant for their Android phone (vivo, Android 16).
 ## How it hears
 All files are in `android/src/com/jarvis/phone/`.
 1. **Asleep:** `Talk` (Silero) notices a voice, `Wake` compares the sound with examples of how the user says "Nikhil" (a small network and `look.bin`, made only from computer voices, plus the user's own examples on the phone). `Who` (CAM++) knows the user's voice: it makes the name easier for them and harder for others and a TV. Nothing leaves the phone. The name may come right after another sound, so the last second before it is kept (`before`).
-2. **Awake:** `Ears` gives one phrase to several recognisers (`Ear`) while the user still talks: English on the phone (`near`), and Google's once for each language under "My languages". The phone runs only two of Google's at a time. A language whose words make no sense gives its place to the next one, which hears the phrase from the start (`swap`, `hurry`).
+2. **Awake:** `Ears` gives one phrase to several recognisers (`Ear`) while the user still talks: English on the phone (`near`), and Google's once for each language under "My languages". The phone runs only two of Google's at a time. A language whose words make no sense gives its place to the next one, which hears the phrase from the start (`swap`, `hurry`). With English as the only language, Google's helps only when the user switched that on (Settings, My languages; `JarvisService.cloud`). They did. Without it, nearly everything said through the earbuds was lost: 13 sentences in a row.
 3. **The end of a sentence:** after 270 ms of quiet the recognisers get a whole second of silence at once, which makes them write down the last words. Half a sentence ("open", "call", "remind me to") waits for the rest (`goesOn`).
 4. **Choosing:** `Tongue.choose` takes the language whose words make sense. If nobody wrote a known command, `Guess` compares the sound of everything they wrote with things people often say.
 
@@ -89,9 +89,17 @@ Apps, buttons by name or number (`Marks`: "show numbers"), scrolling, zoom, spli
 ## Voices and earbuds
 - One speech engine for each language, kept warm: the first word of a voice takes up to 2.6 s, later ones 40 ms. Eight speakers (`WHO`, `CODE`, `TONE` in `JarvisService`), all of them stored on the phone.
 - The earbuds' microphone is used when nothing plays, and let go when something plays, because Bluetooth cannot do both. While music plays the phone's own microphone listens for the name.
+- The microphone never changes in the middle of a talk (`Buds.tick`, `calm`). It did, and the first word after the name was lost.
+- The earbuds' microphone sounds muffled (hardly anything above 1 kHz) and is cut to silence between words. Nine ways of cleaning or brightening that sound were tried on "unlock"; none helped.
 
 ## Unlocking the phone
-"Nikhil, unlock" lights up the screen and brings up the phone's own unlock page (`Door`), so the user's face opens it. Off by default: `Latch` types the PIN, kept encrypted by the phone's key store. The user switches it on and types the PIN themself, and the page says that anyone near the phone could then open it. In test mode nothing is ever typed there.
+"Nikhil, unlock" lights up the screen and brings up the phone's own unlock page, so the user's face opens it. Off by default, and switched on by this user: `Latch` types the PIN, kept encrypted by the phone's key store. They typed the PIN into the app themself, and the page says that anyone near the phone could then open it.
+- **The page (`Door`):** vivo closes it again within a second. `Door` then asks for it again, up to four times, and it stays.
+- **The keys (`Hands.dial`):** the number keys are the page's own buttons. After the first digit it checks whether the page counts it, else it presses the other way. `Latch` forgets the PIN only when the phone says it was wrong or after two times without any effect. Digits, and how many there are, are never logged.
+- **Whose voice (`JarvisService.surely`, `Who.key`):** stricter than "Listen only to me". What counts is the voice the user taught, and "keys": the sound of the last sentences whenever they open the phone themself within 40 s after asking for it. Two keys are needed for each microphone (phone and earbuds), eight are kept. So the first two times Nikhil says "Please unlock it yourself this time. I'm learning your voice."
+- **Never let these count for the lock:** what is learned from everyday commands (`Who.offer`, the second examples), because then somebody else could teach it; and sound played into the microphone by a test (`taped`). A test in `TestSound` watches that.
+- **Hearing the word:** the recognisers often write "unlock" as "lekin unlock", "unbox" or "an luck". `Tongue.unlocks` takes such spellings only on a locked phone. `opens` is a small offline listener (Vosk) that knows little more than "unlock" and is asked when nobody else understood a command.
+- In test mode the PIN is typed only when neither `dry` nor `hush` is there. So never send a typed "unlock" while the log is on without one of them.
 
 ## Claude on the phone
 - The unmodified Claude Code inside Termux and Ubuntu (proot), signed in by the user. `brain.py` serves it on 127.0.0.1:8765 with the header `X-Nikhil`.
@@ -119,7 +127,8 @@ Apps, buttons by name or number (`Marks`: "show numbers"), scrolling, zoom, spli
 - In test mode `test.pcm` (16 kHz, 16 bit, mono) in that folder is mixed into the microphone, so whole sentences can be tested without a sound. The best recordings are the user's own voice from the voice test (`read.txt`). They stay on the phone and the laptop, never in the repository.
 - Empty files in that folder: `dry` (understand, do nothing), `mute` with `hush` (answers are only written down, nothing rings), `sleep` (go back to sleep), `past` (keep Activity entries).
 - `clip|name|te|3|words` lets one of the phone's own voices speak into `clip-name.pcm` without a sound: a quick way to test new sentences in all languages (switch "Listen only to me" off for that and on again afterwards). Such voices are only a first check; the user's own recordings count.
-- Jobs go into `probe.txt`, one per line, and end with "probe finished" in the log: `type|words` (as if said), `try|recording|languages|raw|0` (what each recogniser writes), `trace|1` (every message of the recognisers), `names|...` and `voice|...` (teach the name and the voice), `door|seconds`, `cold`, `gate`, `still`, `tree`, `unset|key`. See `Probe.java`.
+- On a locked phone the test mode also keeps the sound of each request (`try-*.pcm`, for example `try-090444-bu.pcm`: b the earbuds, p the phone; u understood as "unlock", n not). Delete them after the test.
+- Jobs go into `probe.txt`, one per line, and end with "probe finished" in the log: `type|words` (as if said), `try|recording|languages|raw|0` (what each recogniser writes), `trace|1` (every message of the recognisers), `names|...` and `voice|...` (teach the name and the voice), `door|seconds`, `cold`, `gate`, `still`, `tree`, `opens|clip-.*\.pcm|all` (the small "unlock" listener), `cloud|1` (Google helps with English alone), `unset|key`. While a job runs Nikhil does not listen, so keep it short when the user is trying something. See `Probe.java`.
 - Tools for this in `android/test/`: `live.py` (recordings into the microphone: what it understood and how fast), `vox.py` (many sentences of the phone's own voices, compared with what they mean), `do.py` (typed commands and their answers), `ui.py` (through the app, with pictures).
 - Check the loudness lines in the log before you trust a listening test: 19 to 60 is a quiet night. An alarm rang through one of ours.
 - Test sentences also in noise (rain, a fan, a TV, a train, music), with a pause after the name, and with minutes of TV talk without the name.

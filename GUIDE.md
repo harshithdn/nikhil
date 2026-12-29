@@ -60,7 +60,8 @@ The Explore page in the app shows many more, and you can tap them.
 
 ## Unlocking the phone
 "Nikhil, unlock" lights up the screen and opens the phone's own unlock page, so your face opens it. Set up face unlock in the phone's settings for that.
-There is also a switch under Settings, Voice unlock, that types your PIN for you. It is off. Think before you switch it on: someone near the phone who sounds like you, or plays a recording of you, could then open it. Type the PIN only there, never in a chat.
+There is also a switch under Settings, Voice unlock, that types your PIN for you. It is off at first. Think before you switch it on: someone near the phone who sounds like you, or plays a recording of you, could then open it. Type the PIN only there, never in a chat.
+With that switch on, Nikhil first learns how you sound when you ask for it. The first two times it says "Please unlock it yourself this time", so open the phone yourself. After that it opens when it hears you. It learns this once for the phone's microphone and once for your earbuds.
 
 ## Good to know
 - The phone must be unlocked for opening apps and pressing buttons. Questions work while it is locked.
@@ -77,7 +78,7 @@ There is also a switch under Settings, Voice unlock, that types your PIN for you
 - **It says it isn't allowed:** Settings, Permissions shows what is missing.
 
 ## Privacy and limits
-- It listens for its name on the phone itself. What you say after the name goes to Google's speech service, because it understands Telugu, Kannada and Hindi. With English only, that stays on the phone too.
+- It listens for its name on the phone itself. What you say after the name goes to Google's speech service, because that understands best. With English only you can switch it off under Settings, My languages ("Google's recogniser helps"). Then nothing you say leaves the phone for recognising, but Nikhil misunderstands more, above all with earbuds.
 - What you ask, and the words on the screen when a task needs them, go to Claude. Weather, facts and prices come from free public services, which only get the topic or the city.
 - Your voice example stays on the phone, and you can delete it there.
 - Use counts towards your Claude subscription limits.

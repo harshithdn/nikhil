@@ -117,16 +117,28 @@ public class Hands extends AccessibilityService {
     } return m;
   }
   private static AccessibilityNodeInfo enter(List<AccessibilityNodeInfo> l) { for (AccessibilityNodeInfo n : l) if (n.isVisibleToUser() && n.isEnabled() && n.isClickable() && (id(n).toLowerCase(Locale.ROOT).matches(".*(enter|confirm|ok|done)") || label(n).toLowerCase(Locale.ROOT).matches("enter|ok|okay|confirm|done"))) return n; return null; }
-  /** Types these digits on the phone's own lock page. Nothing about them is written down, only whether the keys were there. */
-  boolean dial(byte[] digits) throws InterruptedException {
-    for (int go = 0; go < 25; go++) {
-      Map<Integer, AccessibilityNodeInfo> k = keypad(panel()); if (k.size() < 10) { if (go == 12 || go == 24) JarvisService.note("number keys: " + k.size()); Thread.sleep(100); continue; }
-      boolean ok = true; for (byte d : digits) { AccessibilityNodeInfo n = k.get((int) d); if (!n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { Rect b = new Rect(); n.getBoundsInScreen(b); ok &= touch(b.centerX(), b.centerY(), b.centerX(), b.centerY(), 40, 1); } Thread.sleep(50); }
-      Thread.sleep(220); if (getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()) { AccessibilityNodeInfo e = enter(panel()); if (e != null) e.performAction(AccessibilityNodeInfo.ACTION_CLICK); } JarvisService.note("number keys: 10, pressed " + ok); return ok;
-    } return false;
+  /** How many characters the lock page shows as typed, -1 when it does not tell. */
+  private static int filled(List<AccessibilityNodeInfo> l) { for (AccessibilityNodeInfo n : l) if (n.isPassword() || id(n).toLowerCase(Locale.ROOT).matches(".*(?:pin_?entry|password_?entry|passwd|pwd).*")) { CharSequence t = n.getText(); return t == null ? 0 : t.length(); } return -1; }
+  private static final java.util.regex.Pattern WRONG = java.util.regex.Pattern.compile("(?is).*(?:(?:pin|password|passcode).{0,20}(?:wrong|incorrect|error|invalid)|(?:wrong|incorrect|invalid).{0,20}(?:pin|password|passcode)|attempts? (?:left|remaining)|try again (?:in|after) \\d).*");
+  private void key(AccessibilityNodeInfo n, int way) { Rect b = new Rect(); n.getBoundsInScreen(b); if (way == 1 || !n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) touch(b.centerX(), b.centerY(), b.centerX(), b.centerY(), 40, 1); }
+  /** Types these digits on the phone's own lock page. 1: it is open. 0: the keys were not there or did not react. -1: the phone says that they are wrong. 2: pressed, and nothing happened. way: 0 presses the keys themselves, 1 touches where they are. Nothing about the digits is written down. */
+  int dial(byte[] digits, int way) throws InterruptedException {
+    android.app.KeyguardManager g = getSystemService(android.app.KeyguardManager.class);
+    for (int go = 0; go < 32; go++) {
+      if (!g.isKeyguardLocked()) return 1; List<AccessibilityNodeInfo> l = panel(); Map<Integer, AccessibilityNodeInfo> k = keypad(l); if (k.size() < 10) { if (go == 10) { android.util.DisplayMetrics d = getResources().getDisplayMetrics(); touch(d.widthPixels / 2f, d.heightPixels * .8f, d.widthPixels / 2f, d.heightPixels * .25f, 250, 1); } if (go == 9 || go == 20 || go == 31) JarvisService.note("number keys: " + k.size()); Thread.sleep(100); continue; }
+      int before = filled(l); boolean counts = false;
+      for (int i = 0; i < digits.length; i++) {
+        if (!g.isKeyguardLocked()) return 1; AccessibilityNodeInfo n = k.get((int) digits[i]); key(n, way); Thread.sleep(way == 1 ? 90 : 60); if (i > 0 || before < 0) continue;
+        for (int go2 = 0; go2 < 2 && !counts; go2++) { for (int t = 0; t < 7 && !counts; t++) { counts = filled(panel()) > before; if (!counts) Thread.sleep(40); } if (!counts && go2 == 0) { way = 1 - way; key(n, way); } } // the page shows a dot for each digit: did the first one arrive?
+        if (!counts) { JarvisService.note("the number keys do not react"); return g.isKeyguardLocked() ? 0 : 1; }
+      }
+      Thread.sleep(180); if (g.isKeyguardLocked()) { AccessibilityNodeInfo e = enter(panel()); if (e != null) key(e, way); }
+      for (int t = 0; t < 14 && g.isKeyguardLocked(); t++) Thread.sleep(100); boolean open = !g.isKeyguardLocked(), wrong = false; if (!open) for (AccessibilityNodeInfo n : panel()) wrong |= n.isVisibleToUser() && WRONG.matcher(label(n)).matches();
+      JarvisService.note("number keys " + (way == 0 ? "pressed" : "touched") + (counts ? ", the page counted them" : ", the page does not count") + ": " + (open ? "open" : wrong ? "wrong" : "nothing happened")); return open ? 1 : wrong ? -1 : 2;
+    } return 0;
   }
   /** Test aid: what the lock page is made of, without pressing anything. */
-  String lockPage() { List<AccessibilityNodeInfo> l = panel(); StringBuilder b = new StringBuilder("number keys " + keypad(l).keySet() + ", enter " + (enter(l) != null)); for (AccessibilityNodeInfo n : l) if (n.isVisibleToUser() && n.isClickable()) b.append("; ").append(id(n)).append(' ').append(String.valueOf(n.getClassName()).replaceAll(".*\\.", "")); return b.length() > 900 ? b.substring(0, 900) : b.toString(); }
+  String lockPage() { List<AccessibilityNodeInfo> l = panel(); StringBuilder b = new StringBuilder("number keys " + keypad(l).keySet() + ", enter " + (enter(l) != null) + ", counts " + (filled(l) >= 0)); for (AccessibilityNodeInfo n : l) if (n.isVisibleToUser() && (n.isClickable() || n.isPassword() || id(n).matches("(?i).*(?:pin|pwd|passw|entry|dot|message|error|title).*"))) b.append("; ").append(id(n)).append(' ').append(String.valueOf(n.getClassName()).replaceAll(".*\\.", "")).append(n.isClickable() ? " c" : "").append(n.isPassword() ? " p" : "").append(n.getText() == null ? "" : " t"); return b.length() > 1800 ? b.substring(0, 1800) : b.toString(); }
 
   private static String state(AccessibilityNodeInfo n) { CharSequence s = Build.VERSION.SDK_INT >= 30 ? n.getStateDescription() : null; return s == null ? "" : s.toString(); }
   /** Is this switch on? Null when it does not say so. */

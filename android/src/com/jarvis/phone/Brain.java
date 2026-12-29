@@ -46,7 +46,8 @@ final class Brain {
     for (int go = 0; ; go++) try { String r = http("http://127.0.0.1:" + PORT + "/" + kind, all, kind.equals("deep") ? 60000 : 35000, "X-Nikhil", t, "X-Picture", extra); via = "Claude on this phone"; return r; }
     catch (SocketTimeoutException e) { throw new Off("Claude is taking too long. Please ask me again."); }
     catch (SocketException e) { known = 0; if (go > 0 || !start(c)) throw new Off("Claude isn't running on your phone. Open Termux once, then ask me again."); }
-    catch (IOException e) { String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+    catch (InterruptedIOException e) { Thread.currentThread().interrupt(); throw new Off(""); } // you said something new
+    catch (IOException e) { String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT); if (Thread.currentThread().isInterrupted()) throw new Off("");
       throw new Off(m.contains("log in") || m.contains("login") || m.contains("401") ? "Claude needs you to sign in again. Open Termux." : m.contains("limit") ? "Your Claude subscription has reached its limit for now." : "Claude didn't answer. Please ask me again."); }
   }
 

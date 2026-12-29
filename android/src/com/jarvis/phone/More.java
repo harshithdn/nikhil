@@ -7,6 +7,25 @@ final class More {
   private static boolean is(String t, String re) { return Commands.is(t, re); }
   private static Matcher m(String re, String t) { return Commands.m(re, t); }
   private static String[] c(String... a) { return a; }
+  // ---- which of several numbers? ----
+  private static final String[] PLACE = {" (?:first|1st|top|फर्स्ट|ఫస్ట్|ಫಸ್ಟ್|पहल|మొదట|ಮೊದಲ)", " (?:second|2nd|सेकंड|सेकेंड|సెకండ్|సెకెండ్|ಸೆಕೆಂಡ್|दूसर|రెండో|రెండవ|ಎರಡನ)", " (?:third|3rd|थर्ड|థర్డ్|ಥರ್ಡ್|तीसर|మూడో|మూడవ|ಮೂರನ)", " (?:fourth|forth|4th|चौथ|నాలుగో|నాలుగవ|ನಾಲ್ಕನ)"},
+    COUNT = {" (?:one|won|1|एक|ఒకటి|ఒకటో|ಒಂದು) ", " (?:two|to|too|2|दो|రెండు|ಎರಡು) ", " (?:three|tree|free|3|तीन|మూడు|ಮೂರು) ", " (?:four|for|4|चार|నాలుగు|ನಾಲ್ಕು) "};
+  /** The last four digits, so that you know which number it is. */
+  static String end(String number) { String d = number.replaceAll("\\D", ""); d = d.substring(Math.max(0, d.length() - 4)); return d.length() == 4 ? d.substring(0, 2) + " " + d.substring(2) : d; }
+  /** All the digits in it, also when they are written as words: "forty five sixty seven" is 4567. */
+  private static String digits(String t) { String[] w = When.digits(t.split(" ")).split(" "); StringBuilder b = new StringBuilder(); for (int i = 0; i < w.length; i++) { if (w[i].matches("[2-9]0") && i + 1 < w.length && w[i + 1].matches("[1-9]|one|two|three|four|five|six|seven|eight|nine")) { b.append(Integer.parseInt(w[i]) + Commands.number(w[++i])); continue; } if (w[i].matches("\\d+")) { b.append(w[i]); continue; } if (w[i].matches("zero|oh|o")) { b.append('0'); continue; } int v = w[i].matches("to|too|for|an?") ? 0 : Commands.number(w[i]), u = i + 1 < w.length && v >= 20 && v % 10 == 0 ? Commands.number(w[i + 1]) : 0; if (u > 0 && u < 10) { v += u; i++; } if (v > 0) b.append(v); } return b.toString(); }
+  /** By its place ("the second one", "రెండోది"), by its last digits, or "the other one" than last time. -1 when that is not clear. */
+  static int which(Collection<String> said, List<String> numbers, String old) {
+    Set<Integer> hit = new TreeSet<>(); int n = numbers.size(); for (String s : said) {
+      String t = " " + s.toLowerCase(Locale.ROOT).replaceAll("[.,?!]", " ").replaceAll("\\s+", " ").trim() + " ", d = digits(t.trim()); Set<Integer> now = new TreeSet<>(); boolean other = Pattern.compile(" (?:other|another|different)").matcher(t).find();
+      for (int i = 0; i < n && i < 4; i++) if (Pattern.compile(PLACE[i]).matcher(t).find()) now.add(i);
+      if (now.isEmpty() && Pattern.compile(" (?:last|लास्ट|లాస్ట్|ಲಾಸ್ಟ್|आखिर|आख़िर|చివర|ಕೊನೆ)").matcher(t).find()) now.add(n - 1);
+      if (now.isEmpty() && other && n == 2 && numbers.contains(old)) now.add(1 - numbers.indexOf(old));
+      if (now.isEmpty() && d.length() > 1) for (int i = 0; i < n; i++) if (numbers.get(i).replaceAll("\\D", "").endsWith(d)) now.add(i);
+      if (now.isEmpty() && !other) for (int i = 0; i < n && i < 4; i++) if (Pattern.compile(COUNT[i]).matcher(t).find()) now.add(i);
+      hit.addAll(now);
+    } return hit.size() == 1 ? hit.iterator().next() : -1;
+  }
   /** While numbers stand on the screen, a number alone means that button. The recognisers write "for" and "to" when they hear 4 and 2. */
   static volatile boolean marked; private static final Map<String, Integer> ALIKE = new HashMap<>(); static { for (String x : "won 1,one 1,to 2,too 2,do 2,tree 3,free 3,for 4,fore 4,hive 5,sex 6,sics 6,ate 8,hate 8,eight 8,nine 9,tan 10,then 10".split(",")) ALIKE.put(x.split(" ")[0], Integer.parseInt(x.split(" ")[1])); }
   private static int lone(String t) { t = t.trim(); if (!marked || t.isEmpty() || t.split(" ").length > 4) return 0; if (is(t, "[a-z0-9' ]+")) { String x = t.replaceFirst("^(?:the |press |tap |click |open )*(?:the )?(?:number |label )?", "").replaceFirst(" (?:please|now)$", ""); Integer v = ALIKE.get(x); int n = v != null ? v : Commands.number(x); return n > 0 && n < 100 ? n : 0; } String x = When.digits(rough(t)); Matcher m = m("(?:(?:" + NUMS + ") )?(\\d{1,2})(?: (?:" + NUMS + "|ki|ni|ko|mida|par|anu))?", x); return m == null ? 0 : Integer.parseInt(m.group(1)); }

@@ -18,10 +18,10 @@ final class Buds {
     if ((f == null) != (buds == null)) { JarvisService.note("earbuds " + (f != null)); wait = SystemClock.elapsedRealtime() + 1500; played = false; } buds = f; if (f == null && on) leave("they left");
   }
   boolean connected() { return buds != null; }
-  /** Called about once a second. playing: music, a video or a held song. */
-  synchronized void tick(boolean playing) {
+  /** Called about once a second. playing: music, a video or a held song. calm: nobody talks to Nikhil now. Changing the microphone swallows a second or two, so it never happens in the middle of a talk. */
+  synchronized void tick(boolean playing, boolean calm) {
     long now = SystemClock.elapsedRealtime(); boolean pressed = now < button; if (playing && !pressed) { quiet = now; played = true; } AudioDeviceInfo b = buds; boolean want = may && b != null && am.getMode() == AudioManager.MODE_NORMAL && (pressed || now > wait && now - quiet > (played ? 6000 : 2500)); if (Build.VERSION.SDK_INT < 31) return; // a short pause between two videos is not worth switching
-    if (want && !on) {
+    if (want && !on) { if (!calm && !pressed) return;
       boolean ok = am.setCommunicationDevice(b); JarvisService.note("earbuds microphone asked: " + ok); if (!ok) { wait = now + 60000; return; } asked = now; checked = false; on = true;
       for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) if (d.getType() == b.getType()) mic.setPreferredDevice(d);
     } else if (!want && on) leave("not now");
@@ -29,7 +29,7 @@ final class Buds {
   }
   private boolean listening() { AudioDeviceInfo r = mic.getRoutedDevice(); int t = r == null ? 0 : r.getType(); return t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET; }
   /** You pressed their button: use their microphone at once, also while a song is held. Comes back when they listen, or after three seconds. */
-  void now() { if (buds == null) return; button = SystemClock.elapsedRealtime() + 25000; tick(false); for (int i = 0; on && !listening() && i < 30; i++) SystemClock.sleep(100); SystemClock.sleep(150); }
+  void now() { if (buds == null) return; button = SystemClock.elapsedRealtime() + 25000; tick(false, true); for (int i = 0; on && !listening() && i < 30; i++) SystemClock.sleep(100); SystemClock.sleep(150); }
   /** The held song goes on, so the earbuds have to go back to music. */
   void song() { button = 0; quiet = SystemClock.elapsedRealtime(); played = true; leave("the song goes on"); }
   private synchronized void leave(String why) { if (!on) return; on = false; mic.setPreferredDevice(null); if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); JarvisService.note("earbuds microphone let go: " + why); }
