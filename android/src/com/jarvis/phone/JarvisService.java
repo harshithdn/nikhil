@@ -756,7 +756,7 @@ public class JarvisService extends Service {
         if (!a.equals("pause")) awake = false; return "Done.";
       case "torch": getSystemService(CameraManager.class).setTorchMode("0", a.equals("on")); return "Torch " + a + ".";
       case "search": { String q = Uri.encode(a), where = String.valueOf(c[2]).toLowerCase(Locale.ROOT);
-        go(new Intent(Intent.ACTION_VIEW).setPackage(where.contains("play") ? "com.android.vending" : null).setData(Uri.parse(where.contains("you") ? "https://www.youtube.com/results?search_query=" + q : where.contains("play") ? "market://search?q=" + q : where.contains("map") ? "geo:0,0?q=" + q : "https://www.google.com/search?q=" + q))); return "Searching for " + a + "."; }
+        go(new Intent(Intent.ACTION_VIEW).setPackage(where.contains("play") ? "com.android.vending" : null).setData(Uri.parse(where.contains("you") ? "https://www.youtube.com/results?search_query=" + q : where.contains("play") ? "market://search?q=" + q : where.contains("map") ? "geo:0,0?q=" + q : "https://www.google.com/search?q=" + q))); if (where.contains("you")) { Thread.sleep(300); hands().results(a); } return "Searching for " + a + "."; }
       case "navigate": go(new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(a)))); return "Opening directions to " + a + ".";
       case "open": {
         Map<String, String> apps = Apps.all(this); String n = Commands.best(a, apps.keySet(), 0.72); if (n == null && !Tongue.of(heard).equals("en")) n = Tongue.match(a, apps.keySet());

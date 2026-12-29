@@ -154,7 +154,7 @@ public class Hands extends AccessibilityService {
   void tree(boolean quick, String id, String not) throws InterruptedException {
     if (quick) { performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); Thread.sleep(1800); } int k = 0; List<AccessibilityNodeInfo> l = quick ? panel() : all();
     for (AccessibilityNodeInfo n : l) { boolean in = false, out = false; int deep = 0; for (AccessibilityNodeInfo p = n; p != null; p = p.getParent()) { in |= id(p).matches(id); out |= id(p).matches(not); deep++; } if (!in || out) continue; k++; String x = label(n); if (x.isEmpty() && state(n).isEmpty() && !n.isClickable() && !n.isCheckable() && n.getRangeInfo() == null) continue; Rect b = new Rect(); n.getBoundsInScreen(b);
-      x += " [" + called(n).replace('\n', '/') + "]"; JarvisService.note("tree|" + deep + "|" + String.valueOf(n.getClassName()).replaceAll(".*\\.", "") + "|" + id(n) + "|" + (x.length() > 90 ? x.substring(0, 90) : x).replace('\n', ' ') + "|" + state(n) + (n.isCheckable() ? "|checked " + n.isChecked() : "") + (n.isClickable() ? "|click" : "") + (n.getRangeInfo() != null ? "|slider" : "") + (n.isVisibleToUser() ? "" : "|hidden") + "|" + b.centerX() + "," + b.centerY()); } JarvisService.note("tree had " + k + " of " + l.size()); if (quick) close();
+      x += " [" + called(n).replace('\n', '/') + "]"; JarvisService.note("tree|" + deep + "|" + String.valueOf(n.getClassName()).replaceAll(".*\\.", "") + "|" + id(n) + "|" + (x.length() > 260 ? x.substring(0, 260) : x).replace('\n', ' ') + "|" + state(n) + (n.isCheckable() ? "|checked " + n.isChecked() : "") + (n.isClickable() ? "|click" : "") + (n.getRangeInfo() != null ? "|slider" : "") + (n.isVisibleToUser() ? "" : "|hidden") + "|" + b.centerX() + "," + b.centerY()); } JarvisService.note("tree had " + k + " of " + l.size()); if (quick) close();
   }
   AccessibilityNodeInfo sendButton() { int H = getResources().getDisplayMetrics().heightPixels; for (AccessibilityNodeInfo n : all()) { Rect b = new Rect(); n.getBoundsInScreen(b); if (n.isVisibleToUser() && n.isEnabled() && n.isClickable() && b.centerY() > H * .4 && (label(n) + " " + id(n).replace('_', ' ')).toLowerCase(Locale.ROOT).matches(".*\\bsend\\b.*") && !label(n).toLowerCase(Locale.ROOT).matches(".*(money|payment|location).*")) return n; } return null; }
   /** A small picture of the screen for Claude, for things that have no name. Never in payment or banking apps, in chats, mail and messages, or next to a password box. Codes and card numbers are painted over. */
@@ -307,10 +307,16 @@ public class Hands extends AccessibilityService {
   }
   /** Where the video is on the screen. */
   private Rect player() { Rect b = new Rect(); int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels; for (String id : new String[]{"com.google.android.youtube:id/player_view", "com.google.android.youtube:id/watch_player", "com.google.android.youtube:id/player_fragment_container"}) { AccessibilityNodeInfo n = byId(id); if (n != null) { n.getBoundsInScreen(b); if (b.width() > w / 2 && b.height() > 200) return b; } } if (w > h) return new Rect(0, 0, w, h); return new Rect(0, (int) (h * .05), w, (int) (h * .05 + w * 9 / 16.0)); }
-  /** The button for the full screen. Players hide it until you touch the video. */
+  /** Does the video fill the whole screen? */
+  private boolean filled() {
+    AccessibilityNodeInfo r = root(); if (r == null) return false; Rect all = new Rect(), b = new Rect(); r.getBoundsInScreen(all); for (String id : new String[]{"player_view", "watch_player", "player_fragment_container"}) { AccessibilityNodeInfo n = byId("com.google.android.youtube:id/" + id); if (n != null) { n.getBoundsInScreen(b); if (b.width() >= all.width() * .9 && b.height() >= all.height() * .85) return true; } }
+    return !front().equals("com.google.android.youtube") && all.width() > all.height();
+  }
+  /** Full screen on or off. Players hide the button until you touch the video. Back leaves the full screen, "minimize" would hide the video. */
   boolean wide(boolean on) throws InterruptedException {
-    String re = on ? "(?i)(?:enter |go )?full ?screen(?: mode)?|expand(?: video)?|maximi[sz]e" : "(?i)(?:exit|leave|close) full ?screen(?: mode)?|collapse|minimi[sz]e"; AccessibilityNodeInfo n = named(re); if (n == null) { Rect p = player(); touch(p.centerX(), p.top + p.height() * .3f, p.centerX(), p.top + p.height() * .3f, 50, 1); for (int i = 0; i < 6 && n == null; i++) { Thread.sleep(130); n = named(re); } }
-    if (n != null) return click(n); if (!on && getResources().getDisplayMetrics().widthPixels > getResources().getDisplayMetrics().heightPixels) return performGlobalAction(GLOBAL_ACTION_BACK); return false;
+    if (filled() == on) return true; if (!on) { if (!performGlobalAction(GLOBAL_ACTION_BACK)) return false; for (int i = 0; i < 10 && filled(); i++) Thread.sleep(130); return !filled(); }
+    String re = "(?i)(?:enter |go )?full[ -]?screen(?: mode)?|expand(?: video)?|maximi[sz]e"; AccessibilityNodeInfo n = named(re); if (n == null) { Rect p = player(); touch(p.centerX(), p.top + p.height() * .3f, p.centerX(), p.top + p.height() * .3f, 50, 1); for (int i = 0; i < 6 && n == null; i++) { Thread.sleep(130); n = named(re); } }
+    return n != null && click(n);
   }
   /** Double taps the right or left side of the video: ten seconds for every tap after the first. */
   boolean seek(int by) { String app = front(); if (!app.matches("com\\.google\\.android\\.youtube|com\\.instagram.*|.*(?:hotstar|netflix|primevideo|videoplayer|vlc|mxtech|video).*")) return false; Rect p = player(); float x = p.left + p.width() * (by > 0 ? .84f : .16f), y = p.top + p.height() * .5f; int n = Math.max(1, Math.min(9, Math.round(Math.abs(by) / 10f))); return touch(x, y, x, y, 40, n + 1); }
@@ -319,6 +325,11 @@ public class Hands extends AccessibilityService {
     if (root() == null) return false; float w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels, x = w / 2, y = h / 2, near = w * .09f, wide = w * .34f; CountDownLatch done = new CountDownLatch(1); boolean[] ok = {false}; GestureDescription.Builder g = new GestureDescription.Builder();
     for (int side = -1; side < 2; side += 2) { Path p = new Path(); float a = in ? near : wide, b = in ? wide : near; p.moveTo(x + side * a, y + side * a * .5f); p.lineTo(x + side * b, y + side * b * .5f); g.addStroke(new GestureDescription.StrokeDescription(p, 0, 320)); }
     try { if (!dispatchGesture(g.build(), new GestureResultCallback() { @Override public void onCompleted(GestureDescription d) { ok[0] = true; done.countDown(); } @Override public void onCancelled(GestureDescription d) { done.countDown(); } }, ui)) return false; done.await(1800, TimeUnit.MILLISECONDS); return ok[0]; } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
+  }
+  /** Waits for YouTube's results for these words. A video that was open before can hide them: back shows them. */
+  void results(String q) throws InterruptedException {
+    String want = q.toLowerCase(Locale.ROOT); for (int go = 0; go < 2; go++) { for (int i = 0; i < (go == 0 ? 10 : 14); i++) { AccessibilityNodeInfo n = byId("com.google.android.youtube:id/search_query"); if (n != null && n.isVisibleToUser() && Commands.like(label(n).toLowerCase(Locale.ROOT), want) > .8) return; Thread.sleep(160); }
+      if (go == 0) { AccessibilityNodeInfo p = byId("com.google.android.youtube:id/watch_player"); Rect b = new Rect(); if (p != null) p.getBoundsInScreen(b); if (b.width() < getResources().getDisplayMetrics().widthPixels * .8) return; performGlobalAction(GLOBAL_ACTION_BACK); } }
   }
   /** Presses a video in a list, counted from the top (-1: the last one), and returns its name. Waits until the list is there. */
   String video(int which, long wait) throws InterruptedException {
