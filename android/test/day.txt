@@ -1195,3 +1195,14 @@ en	you heard me wrong	talk|wrong
 te	నేను అది అనలేదు	talk|wrong
 kn	ನಾನು ಅದು ಹೇಳಿಲ್ಲ	talk|wrong
 hi	मैंने यह नहीं कहा	talk|wrong
+en	stop navigation	way|stop
+en	cancel the directions	way|stop
+en	when will i arrive	way|left
+en	how much longer	way|left
+te	నావిగేషన్ ఆపు	way|stop
+te	ఇంకా ఎంత దూరం ఉంది	way|left
+kn	ನ್ಯಾವಿಗೇಷನ್ ನಿಲ್ಲಿಸು	way|stop
+kn	ಇನ್ನೂ ಎಷ್ಟು ದೂರ ಇದೆ	way|left
+hi	नेविगेशन बंद करो	way|stop
+hi	कब पहुँचेंगे	way|left
+en	close the small video	close|small

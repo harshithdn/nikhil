@@ -336,6 +336,11 @@ public class Hands extends AccessibilityService {
   boolean small() {
     for (AccessibilityWindowInfo w : getWindows()) if (w.isInPictureInPictureMode()) { AccessibilityNodeInfo r = w.getRoot(); if (r != null && r.performAction(AccessibilityNodeInfo.ACTION_DISMISS)) return true; Rect b = new Rect(); w.getBoundsInScreen(b); int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels; return touch(b.centerX(), b.centerY(), W / 2f, H * .97f, 420, 1); } return false;
   }
+  /** What Maps shows while it leads you: {time left, distance and arrival}. With stop it ends the navigation. Null when none is running. */
+  String[] way(boolean stop) throws InterruptedException {
+    for (int i = 0; i < 12; i++) { AccessibilityNodeInfo end = null; String t = "", d = ""; for (AccessibilityNodeInfo n : all()) { String x = label(n).replaceAll("[\\u00A0\\u2007\\u2009\\u202F\\s]+", " ").trim(); if (n.isVisibleToUser() && x.toLowerCase(Locale.ROOT).matches("(close|exit|end|stop) navigation")) end = n; if (id(n).endsWith("navigation_time_remaining_label")) t = String.valueOf(n.getText()).replaceAll("[\\u00A0\\u2007\\u2009\\u202F\\s]+", " ").trim(); else if (d.isEmpty() && x.matches("[\\d.,]+ ?(km|m|mi)\\b.*\\d.*")) d = x; }
+      if (end != null) { if (stop && !click(end)) return null; return new String[]{t, d}; } Thread.sleep(200); } return null;
+  }
   /** Waits for YouTube's results for these words. A video that was open before can hide them: back shows them. */
   void results(String q) throws InterruptedException {
     String want = q.toLowerCase(Locale.ROOT); for (int go = 0; go < 2; go++) { for (int i = 0; i < (go == 0 ? 10 : 14); i++) { AccessibilityNodeInfo n = byId("com.google.android.youtube:id/search_query"); if (n != null && n.isVisibleToUser() && Commands.like(label(n).toLowerCase(Locale.ROOT), want) > .8) return; Thread.sleep(160); }
