@@ -1358,3 +1358,211 @@ en	torch hachu	torch|on
 en	hadu haku	play|
 en	amma ge call madu	call|amma
 en	naale beligge 6 gantege alarm idu	alarm|d1 6:00|
+en	a little louder	volume|up
+en	accept the call	answer
+en	add milk and eggs to my shopping list	list|add|milk and eggs|shopping
+en	answer in kannada	tongue|kn
+en	any missed calls	read|calls
+en	any new notifications	read|
+en	brightness 70 percent	bright|70
+en	call papa on whatsapp	dial|papa|voice
+en	cancel all my alarms	alarm|cancel|
+en	clear my shopping list	list|clear||shopping
+en	click on settings	tap|settings
+en	convert 5 miles to kilometers	unit|5 miles is 8.05 kilometres
+en	copy this text	edit|copy
+en	delete the last word	edit|word
+en	did i get any new messages	read|messages
+en	do i have any messages	read|messages
+en	dollar to rupee	money|1|USD|INR
+en	full brightness	bright|100
+en	go to recent apps	recents
+en	go to the top	scroll|top
+en	go to youtube	open|youtube
+en	half volume	volume|50
+en	how do you say water in kannada	translate|water|Kannada
+en	how far is hyderabad	route|hyderabad|driving|say
+en	how hot is it in delhi	weather|delhi
+en	how many days until new year	days|1-1-0|new year
+en	how much is 15 percent of 2000	sum|15 / 100 * 2000
+en	how much time is left on the timer	countdown|left|
+en	how's the weather in mysore tomorrow	weather|mysore
+en	i can't hear you	volume|up
+en	i can't see the screen	bright|up
+en	is it going to rain today	rain|today
+en	latest cricket news	news|cricket
+en	lowest brightness	bright|5
+en	make it quieter	volume|down
+en	make the text bigger	settings|display
+en	open my downloads	files|downloads
+en	open the front camera	lens|front
+en	open the second one	nth|2
+en	open whatsapp and message ravi	open|whatsapp + message|ravi|
+en	play a song by shreya ghoshal	play|shreya ghoshal
+en	play devotional songs	play|devotional songs
+en	play music by anirudh	play|anirudh
+en	play samajavaragamana song	play|samajavaragamana song
+en	play sid sriram songs on youtube	watch|sid sriram songs
+en	play some peaceful music	play|peaceful music
+en	play songs from rrr movie	watch|songs from rrr movie
+en	play the samajavaragamana song	play|samajavaragamana song
+en	play the song	play|
+en	play the song again	play|
+en	play the song called butta bomma	play|butta bomma
+en	play the song from pushpa	play|pushpa
+en	press the first one	nth|1
+en	reject the call	reject
+en	select everything	edit|all
+en	send a whatsapp to amma saying i'm coming	message|amma|i'm coming
+en	set brightness to half	bright|50
+en	set volume to 30	volume|30
+en	share this	button|share
+en	show recent apps	recents
+en	speak in telugu	tongue|te
+en	split the screen	split
+en	start a stopwatch	watch2|start
+en	stop listening	stop
+en	stop the stopwatch	watch2|stop
+en	switch to the previous app	lastapp
+en	take a picture of me	photo|front
+en	temperature in hyderabad	weather|hyderabad
+en	today's gold price	web|today's gold price
+en	translate good morning to telugu	translate|good morning|Telugu
+en	turn on battery saver	switch|saver|on
+en	turn on do not disturb	switch|dnd|on
+en	turn the volume to 50 percent	volume|50
+en	video call mom	dial|mom|video
+en	wake me up at 6 tomorrow	alarm|d1 6:00?|
+en	what day is it	date
+en	what does serendipity mean	meaning|serendipity
+en	what's my next alarm	alarm|next|
+en	what's the date tomorrow	dayof|1
+en	what's the score	score|
+en	what's the temperature in bangalore	weather|bangalore
+en	what's today's date	date
+hi	अगला वीडियो	media|next
+hi	अभी कितना तापमान है	weather|
+hi	अरिजीत सिंह के गाने लगाओ	play|अरिजीत सिंह
+hi	आखिरी मैसेज पढ़ो	read|messages
+hi	आवाज़ 50 प्रतिशत करो	volume|50
+hi	आवाज़ आधी कर दो	volume|50
+hi	आवाज़ पचास प्रतिशत करो	volume|50
+hi	एक घंटे का टाइमर लगाओ	countdown|3600|
+hi	कल सुबह पाँच बजे उठा देना	alarm|d1 5:00|
+hi	कैमरा खोलो	open|kaimra
+hi	क्या छाता लेना पड़ेगा	rain|today
+hi	डेढ़ घंटे का टाइमर लगाओ	countdown|5400|
+hi	पच्चीस गुणा चार कितना होता है	unit|100
+hi	पहला वीडियो चलाओ	nth|1
+hi	पास में पेट्रोल पंप कहाँ है	near|पेट्रोल पंप
+hi	पीछे जाओ	back
+hi	पुराने हिंदी गाने बजाओ	play|old hindi songs
+hi	पैंतालीस मिनट का टाइमर लगाओ	countdown|2700|
+hi	फोन काट दो	reject
+hi	बस अब रुक जाओ	stop
+hi	बहुत तेज़ आवाज़ है	volume|down
+hi	बेंगलुरु में मौसम कैसा है	weather|बेंगलुरु
+hi	ब्राइटनेस 70 कर दो	bright|70
+hi	ब्राइटनेस 70 करो	bright|70
+hi	ब्राइटनेस पचास प्रतिशत करो	bright|50
+hi	ब्राइटनेस सत्तर करो	bright|70
+hi	मम्मी को वीडियो कॉल लगाओ	dial|mammi|video
+hi	मिस्ड कॉल है क्या	read|calls
+hi	मेरा अगला अलार्म कब है	alarm|next
+hi	मेरी तस्वीरें दिखाओ	photos
+hi	मेरी फोटो खींचो	photo|front
+hi	यूट्यूब पर खाना बनाने के वीडियो दिखाओ	watch|खाना बनाने वीडियो
+hi	रवि को व्हाट्सएप पर मैसेज भेजो कि मैं घर आ रहा हूँ	message|ravi|मैं घर आ रहा हूँ
+hi	रोज़ रात नौ बजे दवाई लेने की याद दिलाना	remind|दवाई लेने|daily 21:00
+hi	वॉल्यूम साठ करो	volume|60
+hi	साठ प्लस चालीस कितना है	unit|100
+hi	साढ़े छह बजे जगाना	alarm|6:30?|
+hi	सारे अलार्म हटा दो	alarm|cancel|
+hi	सौ डॉलर कितने रुपये	money|100|USD|INR
+hi	स्क्रीन की ब्राइटनेस बढ़ाओ	bright|up
+hi	स्टॉपवॉच शुरू करो	watch2|start
+kn	ಅಮ್ಮನಿಗೆ ವಿಡಿಯೋ ಕಾಲ್ ಮಾಡು	dial|amma|video
+kn	ಇಪ್ಪತ್ತೈದು ಇಂಟು ನಾಲ್ಕು ಎಷ್ಟು	unit|100
+kn	ಈಗ ಎಷ್ಟು ಡಿಗ್ರಿ ಇದೆ	weather|
+kn	ಎಲ್ಲಾ ಅಲಾರಂ ತೆಗೆ	alarm|cancel|
+kn	ಐವತ್ತು ಪ್ಲಸ್ ಅರವತ್ತು ಎಷ್ಟು	unit|110
+kn	ಒಂದು ಗಂಟೆ ಟೈಮರ್ ಹಾಕು	countdown|3600|
+kn	ಕೊನೆಯ ಮೆಸೇಜ್ ಓದು	read|messages
+kn	ಕ್ಯಾಮೆರಾ ತೆರೆ	open|kyamera
+kn	ಛತ್ರಿ ತಗೊಂಡು ಹೋಗಬೇಕಾ	rain|today
+kn	ತುಂಬಾ ಜೋರಾಗಿದೆ	volume|down
+kn	ಧನ್ಯವಾದ	talk|thanks
+kn	ನನ್ನ ಫೋಟೋ ತೆಗೆ	photo|front
+kn	ನನ್ನ ಫೋಟೋಗಳನ್ನು ತೋರಿಸು	photos
+kn	ನಿನಗೆ ಏನೇನು ಗೊತ್ತು	talk|can
+kn	ಪುನೀತ್ ರಾಜ್‌ಕುಮಾರ್ ಹಾಡುಗಳನ್ನು ಹಾಕು	play|ಪುನೀತ್ ರಾಜ್‌ಕುಮಾರ್
+kn	ಪ್ರತಿದಿನ ರಾತ್ರಿ ಒಂಬತ್ತು ಗಂಟೆಗೆ ಮಾತ್ರೆ ತಗೋಳೋಕೆ ನೆನಪಿಸು	remind|ಮಾತ್ರೆ ತಗೋಳೋಕೆ|daily 21:00
+kn	ಬೆಂಗಳೂರಲ್ಲಿ ಹವಾಮಾನ ಹೇಗಿದೆ	weather|ಬೆಂಗಳೂರು
+kn	ಬೆಳಿಗ್ಗೆ ಆರು ಮೂವತ್ತಕ್ಕೆ ಎಬ್ಬಿಸು	alarm|6:30|
+kn	ಬೆಳಿಗ್ಗೆ ಆರು ಮೂವತ್ತು ಗಂಟೆಗೆ ಎಬ್ಬಿಸು	alarm|6:30|
+kn	ಬ್ರೈಟ್‌ನೆಸ್ 80 ಮಾಡು	bright|80
+kn	ಬ್ರೈಟ್‌ನೆಸ್ ಎಂಬತ್ತು ಮಾಡು	bright|80
+kn	ಮಿಸ್ಡ್ ಕಾಲ್ ಇದೆಯಾ	read|calls
+kn	ಮುಂದಿನ ಅಲಾರಂ ಯಾವಾಗ	alarm|next
+kn	ಮುಂದಿನ ವಿಡಿಯೋ	media|next
+kn	ಮೂವತ್ತೈದು ನಿಮಿಷ ಟೈಮರ್ ಹಾಕು	countdown|2100|
+kn	ಮೊದಲ ವಿಡಿಯೋ ಹಾಕು	nth|1
+kn	ಯೂಟ್ಯೂಬ್‌ನಲ್ಲಿ ಅಡುಗೆ ವಿಡಿಯೋ ತೋರಿಸು	watch|ಅಡುಗೆ ವಿಡಿಯೋ
+kn	ರವಿಗೆ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಕಳಿಸು ನಾನು ಮನೆಗೆ ಬರ್ತಿದ್ದೀನಿ ಅಂತ	message|ravi|ನಾನು ಮನೆಗೆ ಬರ್ತಿದ್ದೀನಿ
+kn	ವಾಲ್ಯೂಮ್ ಐವತ್ತು ಪರ್ಸೆಂಟ್ ಮಾಡು	volume|50
+kn	ಸಾಕು ನಿಲ್ಲಿಸು	stop
+kn	ಸೌಂಡ್ ಅರವತ್ತು ಮಾಡು	volume|60
+kn	ಸೌಂಡ್ ಅರ್ಧ ಮಾಡು	volume|50
+kn	ಸ್ಕ್ರೀನ್ ಬ್ರೈಟ್‌ನೆಸ್ ಜಾಸ್ತಿ ಮಾಡು	bright|up
+kn	ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ತೆಗೆ	screenshot
+kn	ಸ್ಟಾಪ್‌ವಾಚ್ ಶುರು ಮಾಡು	watch2|start
+kn	ಹತ್ತಿರದ ಪೆಟ್ರೋಲ್ ಬಂಕ್ ಎಲ್ಲಿದೆ	near|ಪೆಟ್ರೋಲ್ ಬಂಕ್
+kn	ಹತ್ತು ನಿಮಿಷ ಆದಮೇಲೆ ನೆನಪಿಸು	remind||+600
+kn	ಹಳೇ ಕನ್ನಡ ಹಾಡು ಹಾಕು	play|old kannada songs
+te	అన్ని అలారాలు తీసేయ్	alarm|cancel|
+te	అమ్మకి వీడియో కాల్ చేయి	dial|amma|video
+te	అరవై ప్లస్ డెబ్బై ఎంత	unit|130
+te	ఇప్పుడు ఉష్ణోగ్రత ఎంత	weather|
+te	ఇరవై అయిదు ఇంటూ నాలుగు ఎంత	unit|100
+te	ఈ రోజు ఏ వారం	date
+te	ఒక గంట టైమర్ పెట్టు	countdown|3600|
+te	కెమెరా తెరువు	open|kemera
+te	గొడుగు తీసుకెళ్లాలా	rain|today
+te	చివరి మెసేజ్ చదువు	read|messages
+te	తర్వాతి వీడియో	media|next
+te	దగ్గర్లో పెట్రోల్ బంక్ ఎక్కడ ఉంది	near|పెట్రోల్ బంక్
+te	నా తర్వాతి అలారం ఎప్పుడు	alarm|next
+te	నా ఫోటోలు చూపించు	photos
+te	నీకు ఏమేమి వచ్చు	talk|can
+te	పది నిమిషాల తర్వాత గుర్తు చేయి	remind||+600
+te	పుష్ప సినిమా పాటలు పెట్టు	play|పుష్ప సినిమా
+te	ఫుల్ స్క్రీన్ పెట్టు	full|on
+te	ఫోన్ కట్ చేయి	reject
+te	బెంగళూరులో వాతావరణం ఎలా ఉంది	weather|బెంగళూరు
+te	బ్రైట్‌నెస్ 80 చెయ్	bright|80
+te	బ్రైట్‌నెస్ 80 పెట్టు	bright|80
+te	బ్రైట్‌నెస్ ఎనభై చెయ్	bright|80
+te	బ్రైట్‌నెస్ పెంచు	bright|up
+te	బ్రైట్‌నెస్ యాభై శాతం చెయ్యి	bright|50
+te	మిస్డ్ కాల్స్ ఉన్నాయా	read|calls
+te	ముప్పై అయిదు నిమిషాల టైమర్ పెట్టు	countdown|2100|
+te	మొదటి వీడియో పెట్టు	nth|1
+te	మొబైల్ డేటా ఆఫ్ చేయి	switch|data|off
+te	యాడ్ స్కిప్ చేయి	skip
+te	యూట్యూబ్ లో వంటల వీడియోలు చూపించు	watch|వంటల వీడియోలు
+te	రవికి వాట్సాప్‌లో మెసేజ్ పెట్టు నేను ఇంటికి వస్తున్నాను అని	message|ravi|నేను ఇంటికి వస్తున్నాను
+te	రెండు గంటల టైమర్ పెట్టు	countdown|7200|
+te	రేపు పొద్దున్నే ఐదు గంటలకు లేపు	alarm|d1 5:00|
+te	రోజూ రాత్రి తొమ్మిది గంటలకు మందులు వేసుకోమని గుర్తు చేయి	remind|మందులు వేసుకోమని|daily 21:00
+te	వాల్యూమ్ యాభై శాతం పెట్టు	volume|50
+te	శబ్దం ఎక్కువగా ఉంది	volume|down
+te	సాయంత్రం ఆరు ముప్పైకి గుర్తు చెయ్	remind||18:30
+te	సిద్ శ్రీరామ్ పాటలు పెట్టు	play|సిద్ శ్రీరామ్
+te	సెల్ఫీ తీసుకుందాం	photo|front
+te	సౌండ్ అరవై పెట్టు	volume|60
+te	సౌండ్ సగం చేయి	volume|50
+te	స్క్రీన్ కనిపించడం లేదు	bright|up
+te	స్క్రీన్ బ్రైట్‌నెస్ పెంచు	bright|up
+te	స్క్రీన్ షాట్ తీయి	screenshot
+te	స్టాప్‌వాచ్ మొదలుపెట్టు	watch2|start
+te	హాట్‌స్పాట్ ఆన్ చేయి	switch|hotspot|on
