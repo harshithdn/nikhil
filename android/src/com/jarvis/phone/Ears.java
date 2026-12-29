@@ -16,12 +16,14 @@ final class Ears {
   void widen(List<String> langs, ArrayList<String> hints) { if (wide) return; wide = true; this.hints = hints; queue.addAll(langs); more(); }
   private void more() { if (queue.isEmpty()) return; int n = 0; for (Ear e : far.values()) if (!e.over()) n++; for (; n < ROOM && !queue.isEmpty(); n++) { String l = queue.poll(); far.put(l, new Ear(c, sound, l + "-IN", false, hints, null)); } }
   private boolean clear(String l, Ear e, Collection<String> names, int least) { String t = Tongue.bare(e.text()); return letters(t) >= least && Tongue.fit(l, t, names) >= .9; }
+  /** It has not answered at all, and neither has any other of Google's for a while: the internet is slow, so nobody is sent away for being silent. */
+  private boolean slow(Ear e) { if (!e.dumb()) return false; long now = SystemClock.elapsedRealtime(); for (Ear x : far.values()) if (x != e && !x.dumb() && now - Math.max(x.alive, e.opened) > 700 && e.opened > 0) return false; return true; }
   /** While you still talk: a language whose words make no sense gives its place to the next one, which hears everything from the start. Tested with the user's own sentences: the right language makes sense of .7 and more, the wrong ones mostly of less than .5. */
   void swap(Collection<String> names) { swap(names, 0); }
   /** spoken: after the end, how many seconds you talked. Somebody who wrote only a few letters for all that does not know the language. */
   private void swap(Collection<String> names, double spoken) {
     if (queue.isEmpty()) return; String bad = null; double worst = 9; boolean sure = false; int read = 0;
-    for (String l : far.keySet()) { Ear e = far.get(l); if (e.over()) continue; String t = Tongue.bare(e.text()); int n = letters(t); if (spoken > 1 && n < spoken * 3.5 && SystemClock.elapsedRealtime() - e.born > 500 && n / 100. < worst) { worst = n / 100.; bad = l; continue; } if (n < 6) continue; read++; double f = Tongue.fit(l, t, names); if (f >= .9 && n >= 8 || Tongue.steps(l, t) != null) { sure = true; continue; } if (f < (n >= 10 ? .75 : .5) && f < worst) { worst = f; bad = l; } }
+    for (String l : far.keySet()) { Ear e = far.get(l); if (e.over()) continue; String t = Tongue.bare(e.text()); int n = letters(t); if (spoken > 1 && n < spoken * 3.5 && SystemClock.elapsedRealtime() - e.born > 500 && n / 100. < worst && !slow(e)) { worst = n / 100.; bad = l; continue; } if (n < 6) continue; read++; double f = Tongue.fit(l, t, names); if (f >= .9 && n >= 8 || Tongue.steps(l, t) != null) { sure = true; continue; } if (f < (n >= 10 ? .75 : .5) && f < worst) { worst = f; bad = l; } }
     if (near != null && queue.contains("en") && clear("en", near, names, 8)) { queue.remove("en"); queue.addFirst("en"); } if (bad == null || sure) return;
     JarvisService.note("instead of " + bad + " (" + Math.round(worst * 100) + ", " + far.get(bad).text() + ") now " + queue.peek()); far.remove(bad).drop(); more();
   }
@@ -66,14 +68,14 @@ final class Ears {
   private static boolean name(Map<String, List<String>> m) { boolean yes = false; for (List<String> l : m.values()) { String x = l.get(0).trim(); if (Tongue.wake(x) > 0) { if (!Tongue.strip(x).isEmpty()) return false; yes = true; } else if (x.indexOf(' ') > 0) return false; } return yes; }
   private long t0, calm; private Map<String, List<String>> was; private int same, ready = -1; private boolean sense;
   /** You are quiet now, but perhaps you go on. A second of silence at once makes the recognisers write down the words they still hold back, about 0.2 s sooner, and nothing is lost. */
-  void pause() { if (calm > 0) return; calm = SystemClock.elapsedRealtime(); sound.put(new short[Ear.RATE]); if (!queue.isEmpty()) for (Ear e : far.values()) if (e.text().isEmpty() && calm - e.born > 500) e.finish(); } // who wrote nothing at all makes room for the next language
+  void pause() { if (calm > 0) return; calm = SystemClock.elapsedRealtime(); sound.put(new short[Ear.RATE]); if (!queue.isEmpty()) for (Ear e : far.values()) if (e.text().isEmpty() && calm - e.born > 500 && !slow(e)) e.finish(); } // who wrote nothing at all makes room for the next language
   void resume() { calm = 0; for (String l : new ArrayList<>(far.keySet())) if (far.get(l).enough || far.get(l).gave) { far.remove(l).drop(); queue.add(l); } more(); } // who was sent away too early hears it from the start
   boolean paused() { return calm > 0; }
   void end() { sound.end(); }
   /** In the silence: a language that wrote nothing makes room for the next one. */
   void hurry(Collection<String> names, double spoken) {
     long now = SystemClock.elapsedRealtime(), t = now - calm; if (calm == 0 || queue.isEmpty()) { more(); return; } free();
-    for (Ear e : far.values()) if (!e.over() && !e.enough && e.text().isEmpty() && now - Math.max(e.born, calm) > 300) e.finish(); if (t > 240) swap(names, t > 300 ? spoken : 0); more();
+    for (Ear e : far.values()) if (!e.over() && !e.enough && e.text().isEmpty() && now - Math.max(e.born, calm) > 300 && !slow(e)) e.finish(); if (t > 240) swap(names, t > 300 ? spoken : 0); more();
   }
   /** Who said that it understood nothing makes room at once. */
   private void free() { if (calm > 0 && !queue.isEmpty()) for (Ear e : far.values()) if (!e.over() && !e.gave && e.text().isEmpty() && e.blank(calm)) e.give(); }

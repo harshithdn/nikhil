@@ -643,3 +643,223 @@ hi	व्हाट्सएप खोलो	open|vhatsaep
 hi	सेटिंग्स खोलो	open|setings
 hi	वाईफाई सेटिंग्स खोलो	settings|wifi
 hi	ब्लूटूथ कनेक्ट करो	settings|bluetooth
+en	play it again	media|previous
+en	play this song again	loop
+en	repeat the song	loop
+en	play again	media|previous
+en	weather tomorrow	weather|
+en	what will the weather be tomorrow	weather|
+en	india score	score|
+en	what is the india match score	score|
+en	search google for hotels near me	near|hotels
+en	search in google hotels near me	near|hotels
+en	search google maps for hotels near me	near|hotels
+en	hotels near me	near|hotels
+en	find a petrol pump near me on google maps	near|petrol pump
+te	యూట్యూబ్ తీయ్	open|youtube
+te	యూట్యూబ్ పెట్టు	open|youtube
+te	పాట పెట్టవా	play|
+te	పాటలు పెట్టరా	play|
+te	ఒక పాట వెయ్యి	play|
+te	పాట వేయ్	play|
+te	సౌండ్ పెంచవా	volume|up
+te	సౌండ్ పెంచరా	volume|up
+te	సౌండ్ ఎక్కువ చెయ్	volume|up
+te	వాల్యూమ్ పెంచు	volume|up
+te	వాల్యూమ్ ఎక్కువ పెట్టు	volume|up
+te	సౌండ్ మొత్తం పెంచు	volume|100
+te	సౌండ్ మొత్తం తగ్గించు	volume|mute
+te	సౌండ్ తీసేయ్	volume|mute
+te	టైమ్ ఎంతైంది	time
+te	ఇప్పుడు టైమ్ ఎంత అయ్యింది	time
+te	ఎన్ని గంటలు అయింది	time
+te	టైమ్ చెప్పు	time
+te	ఈ రోజు డేట్ ఎంత	date
+te	అమ్మకి ఫోన్ కొట్టు	call|amma
+te	అమ్మకు ఫోన్ చెయ్యి	call|amma
+te	నాన్నకి కాల్ చెయ్యవా	call|nanna
+te	రవికి ఒక కాల్ చెయ్	call|ravi
+te	లైట్ వెయ్	torch|on
+te	లైట్ ఆపేయ్	torch|off
+te	టార్చ్ వేయి	torch|on
+te	టార్చ్ ఆపు	torch|off
+te	వెనక్కి వెళ్ళు	back
+te	వెనక్కి పో	back
+te	బ్యాక్ వెళ్ళు	back
+te	హోమ్ కి వెళ్ళు	home
+te	కిందకి వెళ్ళు	scroll|down
+te	కింద చూపించు	scroll|down
+te	పైకి జరుపు	scroll|up
+te	ఒక ఫోటో తీయ్	photo|back
+te	కెమెరా తీయ్	open|camera
+te	వాట్సాప్ తీయ్	open|whatsapp
+te	వాట్సాప్ ఓపెన్ చెయ్యి	open|vatsap
+te	ఫోన్ సైలెంట్ లో పెట్టు	ringer|silent
+te	వైఫై తీసేయ్	switch|wifi|off
+te	బ్లూటూత్ ఆపేయ్	switch|bluetooth|off
+te	రేపు పొద్దున 6 గంటలకు అలారం పెట్టు	alarm|d1 6:00|
+te	రేపు పొద్దున్నే ఐదు గంటలకు నిద్ర లేపు	alarm|d1 5:00|
+te	5 నిమిషాలకు టైమర్ పెట్టు	countdown|300|
+te	పది నిమిషాల తర్వాత గుర్తు చెయ్	remind||+600
+te	రాత్రి 8 గంటలకు మందులు వేసుకోవాలని గుర్తు చెయ్	remind|మందులు వేసుకోవాలి|20:00
+te	రేపు వాతావరణం ఎలా ఉంటుంది	weather|
+te	ఇవాళ వాన పడుతుందా	rain|today
+te	హైదరాబాద్ లో వెదర్ ఎలా ఉంది	weather|హైదరాబాద్
+te	తెలుగు వార్తలు చదువు	news|
+te	ఇండియా మ్యాచ్ స్కోర్ చెప్పు	score|
+te	నెక్స్ట్ పాట పెట్టు	media|next
+te	ముందు పాట పెట్టు	media|previous
+te	మ్యూజిక్ ఆపు	media|pause
+te	మళ్ళీ పెట్టు	media|previous
+te	స్క్రీన్ షాట్ తీయ్	screenshot
+te	వెలుతురు పెంచు	bright|up
+te	ఛార్జింగ్ ఎంత ఉంది	battery
+te	బ్యాటరీ ఎంత	battery
+te	యూట్యూబ్ లో బాహుబలి ట్రైలర్ పెట్టు	watch|బాహుబలి ట్రైలర్
+te	యూట్యూబ్ లో కామెడీ వీడియోలు పెట్టు	watch|కామెడీ వీడియోలు
+te	పవన్ కళ్యాణ్ పాటలు పెట్టు	play|పవన్ కళ్యాణ్
+te	సమజవరగమన పాట పెట్టు	play|సమజవరగమన
+te	గూగుల్ లో వెతుకు దగ్గర్లో హోటల్స్	search|దగ్గర్లో హోటల్స్|google
+te	ఇక చాలు	stop
+te	సరే ఆపు	stop
+te	థాంక్స్ నిఖిల్	talk|thanks
+te	నిఖిల్ ఎక్కడ ఉన్నావ్	-
+te	ఏం చేస్తున్నావ్	talk|doing
+te	ఫోటో కొట్టు	photo|back
+te	వర్షం పడే అవకాశం ఉందా	rain|today
+te	హైదరాబాద్ లో వర్షం పడుతుందా	rain|today|హైదరాబాద్
+te	రేపు హైదరాబాద్‌లో వర్షం పడుతుందా	rain|tomorrow|హైదరాబాద్
+te	వర్షం పాట పెట్టు	play|వర్షం
+te	వాన పాటలు పెట్టు	play|వాన
+te	రేపు వెదర్ ఎలా ఉంటుంది	weather|
+te	ఇన్‌స్టాగ్రామ్ తీయి	open|instagram
+te	ఫోన్ పే తీయ్	-
+kn	ಯೂಟ್ಯೂಬ್ ಹಾಕು	open|youtube
+kn	ಯೂಟ್ಯೂಬ್ ಓಪನ್ ಮಾಡಪ್ಪ	open|yutyub
+kn	ಹಾಡ್ ಹಾಕು	play|
+kn	ಹಾಡು ಹಾಕಪ್ಪ	play|
+kn	ಒಂದು ಹಾಡು ಹಾಕು	play|
+kn	ಸೌಂಡ್ ಜಾಸ್ತಿ ಮಾಡು	volume|up
+kn	ಸೌಂಡ್ ಜೋರಾಗಿ ಮಾಡು	volume|up
+kn	ಸೌಂಡ್ ಜಾಸ್ತಿ ಮಾಡಪ್ಪ	volume|up
+kn	ವಾಲ್ಯೂಮ್ ಜಾಸ್ತಿ ಮಾಡು	volume|up
+kn	ಸೌಂಡ್ ಫುಲ್ ಮಾಡು	volume|100
+kn	ಸೌಂಡ್ ಕಮ್ಮಿ ಮಾಡು	volume|down
+kn	ಟೈಮ್ ಎಷ್ಟಾಯ್ತು	time
+kn	ಈಗ ಎಷ್ಟು ಗಂಟೆ	time
+kn	ಟೈಮ್ ಹೇಳು	time
+kn	ಇವತ್ತು ಡೇಟ್ ಎಷ್ಟು	date
+kn	ಅಮ್ಮಂಗೆ ಫೋನ್ ಮಾಡು	call|amma
+kn	ಅಪ್ಪಂಗೆ ಕಾಲ್ ಮಾಡು	call|appa
+kn	ರವಿಗೆ ಕಾಲ್ ಮಾಡು	call|ravi
+kn	ಲೈಟ್ ಆಫ್ ಮಾಡು	torch|off
+kn	ಟಾರ್ಚ್ ಹಾಕು	torch|on
+kn	ಹಿಂದೆ ಹೋಗು	back
+kn	ವಾಪಸ್ ಹೋಗು	back
+kn	ಬ್ಯಾಕ್ ಹೋಗು	back
+kn	ಹೋಮ್ ಗೆ ಹೋಗು	home
+kn	ಕೆಳಗೆ ಹೋಗು	scroll|down
+kn	ಫೋಟೋ ತೆಗಿ	photo|back
+kn	ಒಂದು ಫೋಟೋ ತೆಗೆ	photo|back
+kn	ಕ್ಯಾಮೆರಾ ಓಪನ್ ಮಾಡು	open|kyamera
+kn	ವಾಟ್ಸಾಪ್ ಓಪನ್ ಮಾಡು	open|vatsap
+kn	ವಾಟ್ಸಾಪ್ ತೆಗಿ	open|vatsap
+kn	ಫೋನ್ ಸೈಲೆಂಟ್ ಗೆ ಹಾಕು	ringer|silent
+kn	ಬ್ಲೂಟೂತ್ ಆಫ್ ಮಾಡು	switch|bluetooth|off
+kn	ನಾಳೆ ಬೆಳಿಗ್ಗೆ 6 ಗಂಟೆಗೆ ಅಲಾರಂ ಇಡು	alarm|d1 6:00|
+kn	ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಐದು ಗಂಟೆಗೆ ಎಬ್ಬಿಸು	alarm|d1 5:00|
+kn	5 ನಿಮಿಷಕ್ಕೆ ಟೈಮರ್ ಹಾಕು	countdown|300|
+kn	ಹತ್ತು ನಿಮಿಷ ಆದ್ಮೇಲೆ ನೆನಪಿಸು	remind||+600
+kn	ನಾಳೆ ಹವಾಮಾನ ಹೇಗಿರುತ್ತೆ	weather|
+kn	ಬೆಂಗಳೂರಲ್ಲಿ ವೆದರ್ ಹೇಗಿದೆ	weather|ಬೆಂಗಳೂರು
+kn	ಕನ್ನಡ ಸುದ್ದಿ ಓದು	news|
+kn	ಹಾಡು ಚೇಂಜ್ ಮಾಡು	media|next
+kn	ನೆಕ್ಸ್ಟ್ ಹಾಡು ಹಾಕು	media|next
+kn	ಮ್ಯೂಸಿಕ್ ಸ್ಟಾಪ್ ಮಾಡು	media|pause
+kn	ಮತ್ತೆ ಹಾಕು	media|previous
+kn	ಸ್ಕ್ರೀನ್ ಶಾಟ್ ತೆಗಿ	screenshot
+kn	ಬ್ರೈಟ್‌ನೆಸ್ ಕಮ್ಮಿ ಮಾಡು	bright|down
+kn	ಚಾರ್ಜ್ ಎಷ್ಟಿದೆ	battery
+kn	ಬ್ಯಾಟರಿ ಎಷ್ಟು	battery
+kn	ಯೂಟ್ಯೂಬಲ್ಲಿ ಕೆಜಿಎಫ್ ಟ್ರೈಲರ್ ಹಾಕು	watch|ಕೆಜಿಎಫ್ ಟ್ರೈಲರ್
+kn	ಯೂಟ್ಯೂಬ್ ನಲ್ಲಿ ಕಾಮಿಡಿ ವಿಡಿಯೋ ಹಾಕು	watch|ಕಾಮಿಡಿ ವಿಡಿಯೋ
+kn	ಪುನೀತ್ ಹಾಡು ಹಾಕು	play|ಪುನೀತ್
+kn	ಹತ್ತಿರದಲ್ಲಿ ಹಾಸ್ಪಿಟಲ್ ಎಲ್ಲಿದೆ	near|ಹಾಸ್ಪಿಟಲ್
+kn	ಸಾಕು ನಿಲ್ಸು	stop
+kn	ಥ್ಯಾಂಕ್ಸ್ ನಿಖಿಲ್	talk|thanks
+kn	ನಿಖಿಲ್ ಎಲ್ಲಿದ್ದೀಯಾ	-
+kn	ಏನ್ ಮಾಡ್ತಿದ್ದೀಯಾ	talk|doing
+kn	ನಿನ್ ಹೆಸರೇನು	talk|name
+kn	ಬೆಂಗಳೂರಲ್ಲಿ ಮಳೆ ಬರುತ್ತಾ	rain|today|ಬೆಂಗಳೂರು
+kn	ನಾಳೆ ಮೈಸೂರಲ್ಲಿ ಮಳೆ ಬರುತ್ತಾ	rain|tomorrow|ಮೈಸೂರು
+kn	ಮಳೆ ಹಾಡು ಹಾಕು	play|ಮಳೆ
+kn	ಇನ್ಸ್ಟಾಗ್ರಾಮ್ ಹಾಕು	open|instagram
+kn	ಮೈಸೂರಲ್ಲಿ ಹವಾಮಾನ ಹೇಗಿದೆ	weather|ಮೈಸೂರು
+hi	यूट्यूब खोल दे	open|yutyub
+hi	यूट्यूब चला दो	open|youtube
+hi	यूट्यूब लगाओ	open|youtube
+hi	गाना बजा	play|
+hi	गाना बजाओ ना	play|
+hi	कोई गाना लगा दो	play|
+hi	गाना चला दे	play|
+hi	आवाज़ बढ़ा दे	volume|up
+hi	आवाज़ बढ़ा दो	volume|up
+hi	आवाज तेज करो	volume|up
+hi	आवाज़ पूरी कर दो	volume|100
+hi	आवाज़ धीमी करो	volume|down
+hi	साउंड कम कर दो	volume|down
+hi	टाइम क्या हो रहा है	time
+hi	कितने बज रहे हैं	time
+hi	टाइम बताओ	time
+hi	मम्मी को फोन लगा	call|mammi
+hi	रवि को फोन लगा दो	call|ravi
+hi	लाइट जला दे	torch|on
+hi	लाइट बंद कर दो	torch|off
+hi	टॉर्च जला दो	torch|on
+hi	पीछे जा	back
+hi	वापस जाओ	back
+hi	बैक जाओ	back
+hi	होम पे जाओ	home
+hi	नीचे जाओ	scroll|down
+hi	नीचे करो	scroll|down
+hi	फोटो खींच	photo|back
+hi	एक फोटो खींचो	photo|back
+hi	सेल्फी ले	photo|front
+hi	कैमरा खोल	open|kaimra
+hi	व्हाट्सएप खोल दो	open|vhatsaep
+hi	व्हाट्सएप चला दो	open|whatsapp
+hi	फोन साइलेंट कर दो	ringer|silent
+hi	वाईफाई ऑन कर दे	switch|wifi|on
+hi	ब्लूटूथ बंद कर दे	switch|bluetooth|off
+hi	कल सुबह 6 बजे का अलार्म लगा दो	alarm|d1 6:00|
+hi	कल सुबह पांच बजे जगा देना	alarm|d1 5:00|
+hi	5 मिनट का टाइमर लगा दे	countdown|300|
+hi	दस मिनट बाद याद दिलाना	remind||+600
+hi	कल मौसम कैसा रहेगा	weather|
+hi	आज बारिश होगी	rain|today
+hi	दिल्ली में मौसम कैसा है	weather|दिल्ली
+hi	हिंदी में खबरें सुनाओ	news|
+hi	अगला गाना लगाओ	media|next
+hi	गाना रोक दो	media|pause
+hi	म्यूजिक बंद कर दो	media|pause
+hi	फिर से चलाओ	media|previous
+hi	स्क्रीनशॉट ले लो	screenshot
+hi	फोन लॉक कर दो	lock
+hi	फोन अनलॉक कर दो	unlock
+hi	ब्राइटनेस कम कर दो	bright|down
+hi	चार्ज कितना है	battery
+hi	बैटरी कितनी बची है	battery
+hi	यूट्यूब पर बाहुबली का ट्रेलर चलाओ	watch|बाहुबली ट्रेलर
+hi	यूट्यूब पे कॉमेडी वीडियो चलाओ	watch|कॉमेडी वीडियो
+hi	घर का रास्ता बताओ	navigate|home
+hi	बस करो	stop
+hi	बस हो गया	stop
+hi	थैंक्स निखिल	talk|thanks
+hi	निखिल कहाँ हो	-
+hi	क्या कर रहे हो	talk|doing
+hi	ठीक हो	talk|how
+hi	दिल्ली में बारिश होगी क्या	rain|today|दिल्ली
+hi	कल मुंबई में बारिश होगी	rain|tomorrow|मुंबई
+hi	बारिश का गाना लगाओ	play|बारिश
+hi	इंस्टाग्राम चला दो	open|instagram
+hi	कल दिल्ली में मौसम कैसा रहेगा	weather|दिल्ली

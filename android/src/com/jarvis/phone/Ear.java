@@ -20,7 +20,7 @@ final class Ear {
   final String lang; final long born = SystemClock.elapsedRealtime(); volatile long at, seg, opened, up; volatile String part = "", detected = ""; volatile int error; volatile float sure = -1;
   private final Context c; private final Sound sound; private final boolean local; private final ArrayList<String> hints, others;
   private final List<List<String>> segs = new ArrayList<>(); private final CountDownLatch done = new CountDownLatch(1);
-  private volatile int begins, ends, parts; private volatile long blank, wrote; private volatile boolean dropped; volatile boolean enough, gave; private SpeechRecognizer sr; private ParcelFileDescriptor in; private int tries; // these three only on the main thread
+  private volatile int begins, ends, parts; private volatile long blank, wrote; volatile long alive; private volatile boolean dropped; volatile boolean enough, gave; private SpeechRecognizer sr; private ParcelFileDescriptor in; private int tries; // these three only on the main thread
 
   /** local: the recogniser that never uses the internet. others: languages it may switch to by itself, or null. */
   Ear(Context c, Sound sound, String lang, boolean local, ArrayList<String> hints, ArrayList<String> others) {
@@ -37,7 +37,7 @@ final class Ear {
         public void onError(int e) { trace("error " + e); if (go == tries) failed(e); }
         public void onPartialResults(Bundle r) { List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if (go == tries && l != null && !l.isEmpty() && !l.get(0).trim().isEmpty()) { if (!local) lost = 0; if (!part.equals(l.get(0))) JarvisService.note("so far " + (local ? "near" : lang.substring(0, 2)) + ": " + l.get(0)); part = l.get(0); wrote = SystemClock.elapsedRealtime(); } }
         public void onLanguageDetection(Bundle r) { detected = r.getString(SpeechRecognizer.DETECTED_LANGUAGE) + " " + r.getInt(SpeechRecognizer.LANGUAGE_DETECTION_CONFIDENCE_LEVEL); }
-        public void onReadyForSpeech(Bundle x) { trace("ready"); if (go == tries) up = SystemClock.elapsedRealtime(); } public void onBeginningOfSpeech() { trace("speech begins"); if (go == tries) begins++; } public void onRmsChanged(float x) {} public void onBufferReceived(byte[] x) {} public void onEndOfSpeech() { trace("speech ends"); if (go == tries) ends++; } public void onEvent(int a, Bundle x) {}
+        public void onReadyForSpeech(Bundle x) { trace("ready"); if (go == tries) up = SystemClock.elapsedRealtime(); } public void onBeginningOfSpeech() { trace("speech begins"); if (go == tries) { begins++; if (alive == 0) alive = SystemClock.elapsedRealtime(); } } public void onRmsChanged(float x) {} public void onBufferReceived(byte[] x) {} public void onEndOfSpeech() { trace("speech ends"); if (go == tries) ends++; } public void onEvent(int a, Bundle x) {}
       });
       Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
           .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -66,6 +66,8 @@ final class Ear {
   boolean sure(long since) { return over() || since > 0 && seg > since && part.isEmpty() || blank(since); }
   /** Has it heard everything since then and understood no more words? Google's recogniser says that with an empty result, and only closes three seconds later. */
   boolean blank(long since) { long b = blank; return since > 0 && b > since && b >= seg && b >= wrote && (parts >= ends && ends >= begins || SystemClock.elapsedRealtime() - b > 350); }
+  /** Has nothing come from it at all yet, not even that somebody talks? Then the way to Google is slow, and that says nothing about the language. */
+  boolean dumb() { return !over() && begins == 0 && parts == 0 && text().isEmpty(); }
   /** It understood nothing: its place is free for another language. */
   void give() { gave = true; error = SpeechRecognizer.ERROR_NO_MATCH; drop(); }
   /** No more sound for this one: it finishes and makes room for the next language. */
