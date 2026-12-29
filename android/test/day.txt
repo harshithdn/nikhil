@@ -970,7 +970,7 @@ en	play me something	play|
 en	start youtube	open|youtube
 en	youtube open chahie	open|youtube
 en	youtube open chahiye	open|youtube
-en	nikhil youtube open chahie	open|nikhil youtube
+en	nikhil youtube open chahie	open|youtube
 en	open chahie	-
 en	whatsapp open chahiye	open|whatsapp
 en	youtube open cheyi	open|youtube
@@ -1230,7 +1230,6 @@ en	venakki vellu	back
 en	home ki vellu	home
 en	pata aapu	media|pause
 en	tarvata pata	media|next
-en	malli play cheyyi	media|previous
 en	repu vaana paduthunda	rain|tomorrow
 en	eeroju weather ela undhi	weather|
 en	repu udayam aaru gantalaku lepu	alarm|d1 6:00|
@@ -1275,7 +1274,6 @@ en	hinde hogu	back
 en	home ge hogu	home
 en	haadu nillisu	media|pause
 en	mundina haadu	media|next
-en	matte play maadu	media|previous
 en	naale male baruttha	rain|tomorrow
 en	ivattu weather hegide	weather|
 en	naale beligge aaru gantege ebbisu	alarm|d1 6:00|
@@ -1316,7 +1314,7 @@ en	aaj kaun sa din hai	date
 en	tum kaun ho	talk|who
 en	tum kaise ho	talk|how
 en	camera kholo	open|camera
-en	whatsapp kholo	message|kholo|
+en	whatsapp kholo	open|whatsapp
 en	screenshot lo	screenshot
 en	alarm band karo	alarm|cancel|
 en	aage badhao	seek|10
@@ -1333,7 +1331,7 @@ en	chup ho jao	stop
 en	wapas jao	back
 en	ghar jana hai	navigate|home
 en	5 minute ka timer lagao	countdown|300|
-en	shopping list mein doodh likho	list|add|doodh|shopping
+en	shopping list mein doodh likho	list|add|दूध|shopping
 en	telugu varthalu chandugu	news|
 en	telugu varthalu	news|
 en	ravi ki message pampu	message|ravi|

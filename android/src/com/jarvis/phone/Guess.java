@@ -70,7 +70,7 @@ final class Guess {
   /** Fills in the command of a sentence nobody understood, when something Nikhil knows sounds nearly the same. Clear words that make sense need much more than words that do not. */
   static Hit use(Tongue.Said s, Map<String, List<String>> all, Collection<String> names, boolean called) {
     boolean lost = s.steps != null && s.steps.size() == 1 && s.steps.get(0)[0].equals("open") && Tongue.app(s.steps.get(0)[1], names) == null; if (s.steps != null && !lost) return null; Hit g = find(Tongue.after(all, called), names, called); if (g == null) return null;
-    double more = g.score - g.second; boolean clear = s.sure && s.text.trim().indexOf(' ') > 0 && Tongue.fit(s.lang, s.text, names) >= .75, yes = lost ? g.score >= .8 && more >= .2 : clear ? g.score >= .86 && more >= .2 || g.score >= .75 && more >= .22 && !g.from.equals(s.lang) : g.score >= .72 && more >= .1 || g.score >= .66 && more >= .15 && g.two;
+    double more = g.score - g.second; boolean clear = s.sure && s.text.trim().indexOf(' ') > 0 && Tongue.fit(s.lang, s.text, names, true) >= .8, yes = lost ? g.score >= .8 && more >= .2 : clear ? g.score >= .86 && more >= .2 || g.score >= .75 && more >= .22 && !g.from.equals(s.lang) : g.score >= .72 && more >= .1 || g.score >= .66 && more >= .15 && g.two;
     if (!yes) return null; s.steps = new ArrayList<>(Collections.singletonList(g.step.clone())); s.text = g.text; s.lang = g.lang; s.sure = true; return g;
   }
 }
