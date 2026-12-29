@@ -74,7 +74,16 @@ final class Brain {
       return new int[]{d.optInt(0), d.optInt(1), c > 50 && c < 68 || c > 79 && c < 83 || c > 94 ? 1 : 0};
     } catch (JSONException e) { throw new IOException("weather"); }
   }
-  /** Live weather from Open-Meteo. Only the city name is sent. */
+  /** The weather at a place: now, and for today and tomorrow. */
+  static final class Sky { String name; int now, code; final int[] low = new int[2], high = new int[2], rain = new int[2]; }
+  /** Live weather from Open-Meteo, or null when nobody knows the place. Only the place is sent. */
+  static Sky sky(String city) throws IOException {
+    try {
+      Places p = place(city); if (p == null) return null; JSONObject w = new JSONObject(http("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2&latitude=" + p.lat + "&longitude=" + p.lon, (byte[]) null, 8000)), n = w.getJSONObject("current"), d = w.getJSONObject("daily");
+      Sky s = new Sky(); s.name = p.name; s.now = (int) Math.round(n.getDouble("temperature_2m")); s.code = n.getInt("weather_code"); for (int i = 0; i < 2; i++) { s.low[i] = (int) Math.round(d.getJSONArray("temperature_2m_min").getDouble(i)); s.high[i] = (int) Math.round(d.getJSONArray("temperature_2m_max").getDouble(i)); s.rain[i] = d.getJSONArray("precipitation_probability_max").optInt(i); } return s;
+    } catch (JSONException e) { throw new IOException("weather"); }
+  }
+  /** One line about the weather for the first page. */
   static String weather(String city) throws IOException {
     try {
       Places p = place(city); if (p == null) return "I can't find a place called " + city + ".";
