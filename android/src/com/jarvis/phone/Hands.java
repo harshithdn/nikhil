@@ -326,6 +326,10 @@ public class Hands extends AccessibilityService {
     for (int side = -1; side < 2; side += 2) { Path p = new Path(); float a = in ? near : wide, b = in ? wide : near; p.moveTo(x + side * a, y + side * a * .5f); p.lineTo(x + side * b, y + side * b * .5f); g.addStroke(new GestureDescription.StrokeDescription(p, 0, 320)); }
     try { if (!dispatchGesture(g.build(), new GestureResultCallback() { @Override public void onCompleted(GestureDescription d) { ok[0] = true; done.countDown(); } @Override public void onCancelled(GestureDescription d) { done.countDown(); } }, ui)) return false; done.await(1800, TimeUnit.MILLISECONDS); return ok[0]; } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
   }
+  /** Closes the small window in which a video goes on after you left its app. False when there is none. */
+  boolean small() {
+    for (AccessibilityWindowInfo w : getWindows()) if (w.isInPictureInPictureMode()) { AccessibilityNodeInfo r = w.getRoot(); if (r != null && r.performAction(AccessibilityNodeInfo.ACTION_DISMISS)) return true; Rect b = new Rect(); w.getBoundsInScreen(b); int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels; return touch(b.centerX(), b.centerY(), W / 2f, H * .97f, 420, 1); } return false;
+  }
   /** Waits for YouTube's results for these words. A video that was open before can hide them: back shows them. */
   void results(String q) throws InterruptedException {
     String want = q.toLowerCase(Locale.ROOT); for (int go = 0; go < 2; go++) { for (int i = 0; i < (go == 0 ? 10 : 14); i++) { AccessibilityNodeInfo n = byId("com.google.android.youtube:id/search_query"); if (n != null && n.isVisibleToUser() && Commands.like(label(n).toLowerCase(Locale.ROOT), want) > .8) return; Thread.sleep(160); }
