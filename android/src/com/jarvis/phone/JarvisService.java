@@ -403,7 +403,7 @@ public class JarvisService extends Service {
   private boolean simple(String[] c) {
     if (c == null) return false;
     if (c[0].equals("open")) return exactly.computeIfAbsent(c[1], x -> Commands.best(x, hints, 0.97) != null);
-    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "unlock", "scroll", "media", "torch", "screenshot", "score", "talk", "calls", "photos", "shorts", "reels", "skip", "full", "seek", "zoom", "button", "nth", "rain", "here", "clearnotes", "wallpaper", "recall", "clock", "close", "ring", "storage", "playing", "like", "loop", "again", "reject", "answer", "photo", "brief", "sum", "marks", "mark", "edit", "aloud", "lastapp", "split", "power", "luck", "days", "weekday", "agenda", "unit", "money").contains(c[0]) || c[0].equals("bright") || c[0].equals("switch") || c[0].equals("ringer") || c[0].equals("read") && !c[1].isEmpty() || c[0].equals("countdown") && c[1].matches("\\d+|cancel|left") && c[2].isEmpty() || c[0].equals("alarm") && c[1].matches("show|next") || c[0].equals("remind") && c[1].matches("list|cancel") && c[2].isEmpty() || c[0].equals("list") && c[1].matches("read|clear") || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
+    return Arrays.asList("time", "date", "battery", "stop", "home", "back", "recents", "notifications", "lock", "unlock", "scroll", "media", "torch", "screenshot", "score", "talk", "calls", "photos", "shorts", "reels", "skip", "full", "seek", "zoom", "button", "nth", "rain", "here", "clearnotes", "wallpaper", "recall", "clock", "close", "ring", "storage", "playing", "like", "loop", "again", "reject", "answer", "photo", "brief", "sum", "marks", "mark", "edit", "aloud", "lastapp", "split", "scan", "files", "lens", "state", "power", "luck", "days", "weekday", "agenda", "unit", "money").contains(c[0]) || c[0].equals("bright") || c[0].equals("switch") || c[0].equals("ringer") || c[0].equals("read") && !c[1].isEmpty() || c[0].equals("countdown") && c[1].matches("\\d+|cancel|left") && c[2].isEmpty() || c[0].equals("alarm") && c[1].matches("show|next") || c[0].equals("remind") && c[1].matches("list|cancel") && c[2].isEmpty() || c[0].equals("list") && c[1].matches("read|clear") || c[0].equals("volume") && !c[1].matches("\\d+") || c[0].equals("play") && c[1].isEmpty();
   }
 
   /** One phrase. Typed commands start with a tab. The microphone is never restarted. */
@@ -676,7 +676,15 @@ public class JarvisService extends Service {
   }
   /** The accessibility service may open apps while Nikhil is in the background. */
   void go(Intent i) throws Sorry {
-    unlocked(); try { hands().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (ActivityNotFoundException e) { throw new Sorry("I can't find an app for that."); }
+    unlocked(); try { hands().startActivity(pick(i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (ActivityNotFoundException e) { throw new Sorry("I can't find an app for that."); }
+  }
+  /** When several apps can do it, Android stops and asks which one. Nikhil takes the usual one, unless you chose one yourself. */
+  private Intent pick(Intent i) {
+    if (i.getPackage() != null || i.getComponent() != null || i.getSelector() != null) return i; try {
+      PackageManager pm = getPackageManager(); List<ResolveInfo> l = pm.queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY); ResolveInfo d = pm.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY); if (l.size() < 2 || d == null) return i; for (ResolveInfo x : l) if (x.activityInfo.packageName.equals(d.activityInfo.packageName)) return i;
+      String u = String.valueOf(i.getData()), want = "vnd.android.cursor.dir/calls".equals(i.getType()) ? getSystemService(android.telecom.TelecomManager.class).getDefaultDialerPackage() : u.contains("youtube.com") ? "com.google.android.youtube" : u.contains("google.com/maps") || u.startsWith("geo:") ? "com.google.android.apps.maps" : u.startsWith("mailto:") ? "com.google.android.gm" : u.startsWith("http") ? "com.android.chrome" : null;
+      ResolveInfo own = null; for (ResolveInfo x : l) { if (x.activityInfo.packageName.equals(want)) { own = x; break; } if (own == null && (x.activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) own = x; } if (own == null) own = l.get(0); note("several apps, took " + own.activityInfo.packageName); return i.setPackage(own.activityInfo.packageName);
+    } catch (RuntimeException e) { return i; }
   }
   /** Presses what you chose by its number, and asks first when that sends, pays or deletes something. */
   String press(Hands.Item e, boolean hold) throws Exception {

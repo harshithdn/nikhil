@@ -140,6 +140,10 @@ public class Hands extends AccessibilityService {
       for (AccessibilityNodeInfo n : panel()) { String l = null; for (String x : called(n).split("[\n,.]")) if (!x.trim().isEmpty() && x.trim().matches(re)) l = x.trim(); if (l == null) continue; AccessibilityNodeInfo b = n; while (b != null && !b.isClickable()) b = b.getParent(); if (b == null) continue; Boolean now = on(n); if (now == null) now = on(b); JarvisService.note("tile " + l + ", " + now); if (now != null && now == on) return "was"; return b.performAction(AccessibilityNodeInfo.ACTION_CLICK) ? "ok" : null; }
       } return null; } finally { Thread.sleep(250); close(); }
   }
+  /** Whether this switch in the quick settings is on. It is only looked at. */
+  Boolean look(String re) throws InterruptedException {
+    if (re == null) return null; performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); try { for (int go = 0; go < 9; go++) { Thread.sleep(go == 0 ? 500 : 250); for (AccessibilityNodeInfo n : panel()) { boolean hit = false; for (String x : called(n).split("[\n,.]")) hit |= !x.trim().isEmpty() && x.trim().matches(re); if (!hit) continue; AccessibilityNodeInfo b = n; while (b != null && !b.isClickable()) b = b.getParent(); if (b == null) continue; Boolean now = on(n); if (now == null) now = on(b); if (now != null) return now; } } return null; } finally { Thread.sleep(200); close(); }
+  }
   /** Moves the brightness slider in the quick settings. This phone's slider stands upright and only follows a finger. */
   boolean bright(String to) throws InterruptedException {
     performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); try { for (int go = 0; go < 9; go++) { Thread.sleep(go == 0 ? 500 : 250); for (AccessibilityNodeInfo n : panel()) {
@@ -148,6 +152,8 @@ public class Hands extends AccessibilityService {
       for (int t = 0; t < 4 && Math.abs(now - want) > 4; t++) { boolean tall = q.height() > q.width(); float a = Math.max(.03f, Math.min(.97f, now / 100f)), b = Math.max(.01f, Math.min(.99f, want / 100f)); if (tall) touch(q.centerX(), q.bottom - q.height() * a, q.centerX(), q.bottom - q.height() * b, 320, 1); else touch(q.left + q.width() * a, q.centerY(), q.left + q.width() * b, q.centerY(), 320, 1); Thread.sleep(300); n.refresh(); int is = percent(n); JarvisService.note("brightness is " + is); if (is == now) break; now = is; } return true; } } return false; } finally { Thread.sleep(200); close(); }
   }
   private static int percent(AccessibilityNodeInfo n) { AccessibilityNodeInfo.RangeInfo r = n.getRangeInfo(); if (r != null) return Math.round((r.getCurrent() - r.getMin()) * 100 / Math.max(1, r.getMax() - r.getMin())); java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,3}) ?%").matcher(state(n) + " " + called(n)); return m.find() ? Integer.parseInt(m.group(1)) : 50; }
+  /** The button that turns the camera around. */
+  AccessibilityNodeInfo turn() { for (AccessibilityNodeInfo n : all()) if (n.isVisibleToUser() && n.isClickable() && (id(n).toLowerCase(Locale.ROOT).matches(".*(camera_?switch|switch_?camera|camera_?flip|flip_?camera|camera_?toggle).*") || label(n).toLowerCase(Locale.ROOT).matches("(switch|flip|turn|change) (the )?camera.*|switch to (the )?(front|rear|back).*"))) return n; return null; }
   /** The big button of the camera. */
   AccessibilityNodeInfo shutter() { for (AccessibilityNodeInfo n : all()) if (n.isVisibleToUser() && n.isEnabled() && ((id(n).toLowerCase(Locale.ROOT).matches(".*shutter.*") && n.isClickable()) || label(n).toLowerCase(Locale.ROOT).matches("shutter( button)?|take (a )?(photo|picture)|capture|(start )?record(ing)?( video)?|photo shutter.*"))) return n; return null; }
   /** Test aid: the parts of the phone's own windows, or of the app in front, below something with this id. Only used for the quick settings and the camera, never where private things are. */

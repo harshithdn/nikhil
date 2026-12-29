@@ -39,7 +39,7 @@ final class Life {
   private static final Pattern BIG = Pattern.compile("(?:India|Australia|England|South Africa|New Zealand|Pakistan|Sri Lanka|Bangladesh|West Indies|Afghanistan|Zimbabwe|Ireland|Super Kings|Indians|Royal Challengers|Knight Riders|Sunrisers|Royals|Capitals|Titans|Super Giants|Punjab Kings).* v .*(?:India|Australia|England|South Africa|New Zealand|Pakistan|Sri Lanka|Bangladesh|West Indies|Afghanistan|Zimbabwe|Ireland|Super Kings|Indians|Royal Challengers|Knight Riders|Sunrisers|Royals|Capitals|Titans|Super Giants|Punjab Kings).*");
   private static int rank(String x) { return (BIG.matcher(x).matches() ? 3 : 0) + (HOME.matcher(x.replaceAll("\\(.*?\\)", "")).find() ? 4 : 0) + (x.contains("*") ? 2 : 0) + (x.matches(".*\\d/\\d.*|.*\\d{2,}.*") ? 3 : 0); }
   /** "India 245/6 * v Australia 321/10 " is spoken as "India 245 for 6, batting now, against Australia 321 all out". */
-  static String speak(String x) { return x.replaceAll("(\\d+)/10\\b", "$1 all out").replaceAll("(\\d+)/(\\d+)", "$1 for $2").replaceAll("\\s*\\*", ", batting now,").replaceAll("\\s+v\\s+", " against ").replaceAll("\\s*&\\s*", " and ").replaceAll("\\s+,", ",").replaceAll("\\s+", " ").replaceAll("[, ]+$", "").trim() + "."; }
+  static String speak(String x) { return x.replaceAll("(\\d+(?:/\\d)?) \\s*&\\s* (\\d+/10)\\b", "$2 & $1").replaceAll("(\\d+)/10\\b", "$1 all out").replaceAll("(\\d+)/(\\d+)", "$1 for $2").replaceAll("\\s*\\*", ", batting now,").replaceAll("\\s+v\\s+", " against ").replaceAll("\\s*&\\s*", " and ").replaceAll("\\s+,", ",").replaceAll("\\s+", " ").replaceAll("[, ]+$", "").trim() + "."; }
 
   // ---- facts and money ----
   private static final String CLIENT = "VoiceAssistant/1.0 (Android)";

@@ -876,7 +876,7 @@ en	make the screen darker	bright|down
 en	it's too bright	bright|down
 en	it's too loud	volume|down
 en	i can't hear anything	volume|up
-en	is the wifi on	-
+en	is the wifi on	state|wifi
 en	connect to wifi	settings|wifi
 en	turn on the hotspot	switch|hotspot|on
 en	turn off mobile data	switch|data|off
@@ -897,8 +897,8 @@ en	subscribe	button|subscribe
 en	open comments	button|comments
 en	go live	-
 en	take a video	photo|video
-en	take a picture in 5 seconds	-
-en	switch to the front camera	-
+en	take a picture in 5 seconds	photo|back|5
+en	switch to the front camera	lens|front
 en	show me my last photo	photos
 en	delete this photo	-
 en	send this photo to amma	-
@@ -933,8 +933,8 @@ en	is my phone hot	-
 en	clean my phone	-
 en	update my apps	-
 en	go to settings	open|settings
-en	show my downloads	-
-en	scan a qr code	-
+en	show my downloads	files|downloads
+en	scan a qr code	scan
 en	pay ravi 100 rupees	-
 en	check my bank balance	-
 en	what's my phone number	-
@@ -1128,3 +1128,56 @@ hi	लंदन में टाइम क्या हो रहा है	cloc
 hi	कैलकुलेटर खोलो	open|kailkuletar
 hi	प्ले स्टोर खोलो	open|play store
 hi	सारे ऐप बंद कर दो	talk|closeall
+en	is bluetooth on	state|bluetooth
+en	is my hotspot turned on	state|hotspot
+en	is the phone on silent	state|silent
+en	is mobile data on	state|data
+en	is my internet working	state|internet
+en	scan this qr code	scan
+en	open my files	files|
+en	flip the camera	lens|flip
+en	take a selfie in ten seconds	photo|front|10
+en	take a photo of us in 5 seconds	photo|front|5
+en	open the camera	open|camera
+en	is the store open	-
+en	is the song on	-
+en	take a picture	photo|back
+te	వైఫై ఆన్ లో ఉందా	state|wifi
+te	వైఫై ఆన్‌లో ఉందా	state|wifi
+te	బ్లూటూత్ ఆన్ ఉందా	state|bluetooth
+te	హాట్‌స్పాట్ ఆన్‌లో ఉందా	state|hotspot
+te	లొకేషన్ ఆన్‌లో ఉందా	state|location
+te	ఫోన్ సైలెంట్‌లో ఉందా	state|silent
+te	నెట్ పని చేస్తుందా	state|internet
+te	పది సెకన్లలో ఫోటో తియ్యి	photo|back|10
+te	5 సెకన్లలో సెల్ఫీ తియ్యి	photo|front|5
+te	ఫ్రంట్ కెమెరా పెట్టు	lens|front
+te	క్యూఆర్ కోడ్ స్కాన్ చెయ్యి	scan
+te	డౌన్‌లోడ్స్ చూపించు	files|downloads
+te	ఫైల్స్ ఓపెన్ చెయ్యి	files|
+te	ఫోటో తియ్యి	photo|back
+te	లైట్ ఆన్ ఉందా	-
+kn	ವೈಫೈ ಆನ್ ಇದೆಯಾ	state|wifi
+kn	ಬ್ಲೂಟೂತ್ ಆನ್ ಇದೆಯಾ	state|bluetooth
+kn	ಹಾಟ್‌ಸ್ಪಾಟ್ ಆನ್ ಇದ್ಯಾ	state|hotspot
+kn	ಫೋನ್ ಸೈಲೆಂಟ್‌ನಲ್ಲಿ ಇದೆಯಾ	state|silent
+kn	ನೆಟ್ ಬರ್ತಿದೆಯಾ	state|internet
+kn	ಐದು ಸೆಕೆಂಡಲ್ಲಿ ಫೋಟೋ ತೆಗಿ	photo|back|5
+kn	ಫ್ರಂಟ್ ಕ್ಯಾಮೆರಾ ಹಾಕು	lens|front
+kn	ಕ್ಯೂಆರ್ ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡು	scan
+kn	ಡೌನ್‌ಲೋಡ್ಸ್ ತೋರಿಸು	files|downloads
+hi	क्या वाईफाई ऑन है	state|wifi
+hi	वाईफाई ऑन है क्या	state|wifi
+hi	ब्लूटूथ चालू है क्या	state|bluetooth
+hi	हॉटस्पॉट चालू है क्या	state|hotspot
+hi	फोन साइलेंट पर है क्या	state|silent
+hi	लोकेशन ऑन है क्या	state|location
+hi	नेट चल रहा है क्या	state|internet
+hi	5 सेकंड में फोटो लो	photo|back|5
+hi	दस सेकंड में सेल्फी लो	photo|front|10
+hi	फ्रंट कैमरा खोलो	lens|front
+hi	क्यूआर कोड स्कैन करो	scan
+hi	डाउनलोड दिखाओ	files|downloads
+hi	मेरी फाइल्स दिखाओ	files|
+hi	वाईफाई ऑन करो	switch|wifi|on
+hi	फोटो लो	photo|back
