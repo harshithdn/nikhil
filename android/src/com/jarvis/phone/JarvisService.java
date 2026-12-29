@@ -421,6 +421,7 @@ public class JarvisService extends Service {
   private String listen() throws InterruptedException, IOException {
     short[] b = new short[BLOCK], raw = new short[BLOCK]; ArrayDeque<short[]> phrase = new ArrayDeque<>(); String was = "", g = ""; Map<String, List<String>> early = null; boolean known = false; boolean[] trail = new boolean[256]; // trail: in which of the last blocks somebody talked
     Who w = whose; if (w != null) w.fresh(); int turn = 0; boolean cut = false, bare = false; // turn: when to look whose voice it is. cut: what others said before you is cut off. bare: that was only a noise
+    boolean again = before != null && !on(); if (again) phrase.addAll(before); before = null; // asleep: the name may come right after another sound, and it is only found when the second before it is there too
     names().reset(); shut(); freshName(); taped = rung = unsure = false; peak = smooth = 0; voiced = 0; ready = null; int n = 0, loud = 0, talk = 0, real = 0, still = 99, silent = 99, stir = 0, calm = 0, hits = 0, same = 0; boolean begun = false, goes = false, hint = false, long_ = false, rest = false, ring = false, alone = false, sure = false; long opened = 0, began = 0, fresh = 0, ended = 0, from = SystemClock.elapsedRealtime(), start = 0;
     while (!stop) {
       long at = SystemClock.elapsedRealtime(); if (talking) spoke = at; if (busy() || talking || asking != null || begun) idle = at;
@@ -462,7 +463,7 @@ public class JarvisService extends Service {
         if (!cut && !justWoke && whom != 2 && w.first > 0 && w.strange > 2) { cut = true; note("your voice, after " + w.strange + " looks at somebody else's"); shut(); while (phrase.size() > 36) phrase.poll(); began = at; voiced = Math.min(voiced, 25); real = Math.min(real, 20); early = null; was = g = ""; same = 0; known = goes = false; }
       }
       if (!on && !lesson) { // asleep: only its name counts, and only this phone listens
-        if (!tuned) { tuned = true; blocks = 0; wakes.reset(); freshName(); for (short[] x : phrase) { blocks++; wakes.add(x, x.length); } } else { blocks++; wakes.add(raw, got); } trail[(int) (blocks & 255)] = strong && voice.on;
+        if (!tuned) { tuned = true; blocks = 0; wakes.reset(); freshName(); for (short[] x : phrase) { blocks++; wakes.add(x, x.length); } if (again) freshName(); again = false; /* what was looked at before does not count twice */ } else { blocks++; wakes.add(raw, got); } trail[(int) (blocks & 255)] = strong && voice.on;
         if (begun && at - fresh > 3500) { fresh = at; freshName(); names().reset(); hits = 0; hint = false; } if (wakes.low < nearLow - .004 && wakes.low < .58 && knowsYou()) { nearLow = wakes.low; near = w.quick(Buds.on); } boolean called = false, taught = wakes.known.size() > 2; double d = wakes.now, limit = at - almost < 8000 ? .4 : begun && at - began > 1600 ? Wake.STRICT * .85 : Wake.STRICT; if (near > .2) limit = Math.min(Math.max(limit, .46), limit + Math.min(.11, (near - .2) * .44)); // in your voice it may sound less like the examples; somebody who was not heard says it again. The name comes first: in the middle of a talk it has to be clearer
         if (begun) { short[] x = lifted(raw, got); names().acceptWaveForm(x, got); if (++n % 3 == 0) { hits = mine(partial(names().getPartialResult())) ? hits + 1 : 0; if (ears != null && ears.near != null) { String y = ears.near.text(); called = Tongue.wake(y) > 0 || learned(y); } } }
         hint |= hits > 0 || wakes.low <= Wake.LOOSE; boolean both = hits >= 2 && !noise && (taught ? wakes.low <= (near < 0 ? .5 : near < .2 ? .42 : near < Who.YOU ? .5 : .56) : at - began < 1600 || near(ears == null || ears.near == null ? "" : ears.near.text()));
@@ -500,7 +501,7 @@ public class JarvisService extends Service {
         else if (whom == 1 && !justWoke && w.first == 0 && w.looks > 0 && w.top >= Who.OTHER && ears == null && voiced > 9 && voiced < 100) { note("unsure if it is you, " + Math.round(w.top * 100)); unsure = true; ears = new Ears(this, lang, expected()); opened = at; for (short[] x : phrase) ears.put(lifted(x, x.length)); }
         else if (whom == 1 && !justWoke && w.first == 0 && w.looks > 0) { if (voiced > 3) { strangeAt = at; note("not your voice, " + Math.round(w.top * 100) + ", " + voiced * 30 + " ms"); } bare = true; shut(); } }
       if (on && !justWoke && !lesson && real < 4 && voiced < 100 && ears != null && !(yours && w.first > 0) && ears.heard().isEmpty()) { bare = true; note("only a noise, " + voiced * 30 + " ms"); ears.drop(); ears = null; }
-      if (voiced >= 4 && ears != null || lesson && voiced >= 8 || justWoke) { ready = early; note("phrase: " + voiced * 30 + " ms of voice, " + quiet * 30 + " ms of quiet" + (early == null ? "" : ", complete")); return keep(new ArrayList<>(phrase), ""); }
+      if (voiced >= 4 && ears != null || lesson && voiced >= 8 || justWoke) { ready = early; note("phrase: " + voiced * 30 + " ms of voice, " + quiet * 30 + " ms of quiet" + (early == null ? "" : ", complete")); if (!on) { List<short[]> x = new ArrayList<>(phrase); before = new ArrayList<>(x.subList(Math.max(0, x.size() - 34), x.size())); } return keep(new ArrayList<>(phrase), ""); }
       ended = at; shut(); begun = hint = long_ = false; peak = smooth; voiced = same = 0; was = g = ""; early = null; goes = known = false; real = 0; names().reset(); freshName(); while (phrase.size() > (bare ? 34 : 15)) phrase.poll(); bare = false;
     }
     return null;
@@ -632,6 +633,7 @@ public class JarvisService extends Service {
   private static String clean(String t) { return t.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}0-9'\u200C\u200D ]", " ").replaceAll("\\s+", " ").trim(); }
   static void note(String t) { if (app != null && android.util.Log.isLoggable("Jarvis", android.util.Log.DEBUG)) try (FileWriter w = new FileWriter(new File(app.getExternalFilesDir(null), "debug.txt"), true)) { w.write(new SimpleDateFormat("HH:mm:ss.SSS ", Locale.US).format(new Date()) + t + "\n"); } catch (IOException e) { /* only a test aid */ } }
   private static volatile Context app; // off unless switched on over USB
+  private List<short[]> before; // the last second of a sound that was looked at while asleep
   private String keep(List<short[]> p, String t) { int n = 0; for (short[] x : p) n += x.length; last = new short[n]; n = 0; for (short[] x : p) { System.arraycopy(x, 0, last, n, x.length); n += x.length; } return t; }
   private static String text(String json) { try { return new JSONObject(json).optString("text"); } catch (JSONException e) { return ""; } }
 

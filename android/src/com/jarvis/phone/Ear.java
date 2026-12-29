@@ -14,6 +14,7 @@ final class Ear {
     private final ArrayList<short[]> parts = new ArrayList<>(); private boolean ended;
     synchronized void put(short[] x) { if (x.length > 0 && !ended) { parts.add(x); notifyAll(); } }
     synchronized void end() { ended = true; notifyAll(); }
+    synchronized long ms() { long n = 0; for (short[] x : parts) n += x.length; return n * 1000 / RATE; }
     synchronized short[] get(int i) throws InterruptedException { while (i >= parts.size() && !ended) wait(); return i < parts.size() ? parts.get(i) : null; }
   }
   static volatile boolean trace; static final int RATE = 16000; private static final Handler MAIN = new Handler(Looper.getMainLooper());
