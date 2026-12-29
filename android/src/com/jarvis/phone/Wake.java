@@ -58,10 +58,43 @@ final class Wake implements AutoCloseable {
   float[][] take() { long first = total - steps.size(); int n = (int) (lowTo - lowFrom); return low > 1 || lowFrom < first || n < 6 || n > 32 ? null : steps.subList((int) (lowFrom - first), (int) (lowTo - first)).toArray(new float[0][]); }
   /** Where the name began, in samples since reset(). */
   long from() { return lowFrom * 640; }
+  /** And where it ended. */
+  long to() { return lowTo * 640; }
   /** Below strict it is your name for sure. Up to loose it is only worth a closer look. */
   static volatile double STRICT = .32, LOOSE = .45;
   /** How easily it wakes: 0 careful, 1 normal, 2 easy. */
   static void sense(int k) { double f = k == 0 ? .84 : k == 2 ? 1.18 : 1; STRICT = .32 * f; LOOSE = .45 * f; }
+  /** How far one example is from what was heard: 0 is the same sound. */
+  static double apart(Example e, List<float[]> heard) { Wake w = new Wake(); w.known.add(e); w.known.add(e); w.ready(); for (float[] z : heard) w.hear(z); return w.low; }
+  /** Finds the words that recordings have in common. Something else may be in front, behind, or over them, and one of them may be something else altogether. a: the recordings, heard: their steps. Returns where the words are in each one, {from, to} in samples, or null. far: how far they are from the two nearest others, 0 is the same. Quiet moments never count, because silence is like any other silence. */
+  static int[][] common(List<short[]> a, List<List<float[]>> heard, double[] far) {
+    int n = a.size(), least = 14, most = 30; double[][] e = new double[n][]; double[] top = new double[n]; boolean[][] loud = new boolean[n][]; float[][][] x = new float[n][][]; int[][] r = new int[n][];
+    for (int i = 0; i < n; i++) {
+      short[] s = a.get(i); x[i] = heard.get(i).toArray(new float[0][]); double[] v = e[i] = new double[s.length / 640]; for (int k = 0; k < v.length; k++) { double z = 0; for (int q = k * 640; q < k * 640 + 640; q++) z += s[q] * s[q]; v[k] = Math.sqrt(z / 640); }
+      double[] q = v.clone(); Arrays.sort(q); top[i] = q.length == 0 ? 1 : q[Math.max(0, q.length - 3)] * .12; loud[i] = new boolean[x[i].length]; for (int t = 0; t < x[i].length; t++) for (int k = Math.max(0, t - 4); k <= t && k < v.length; k++) loud[i][t] |= v[k] > top[i]; // a step hears the last 160 ms
+    }
+    for (int i = 0; i < n; i++) {
+      int m = e[i].length, all = Math.min(x[i].length, m + 4); far[i] = 9; double low = 9; double[] sum = new double[m + 1], same = new double[most + 1]; for (int k = 0; k < m; k++) sum[k + 1] = sum[k] + e[i][k] * e[i][k]; for (int w = 1; w <= most; w++) for (int k = 0; k + w <= m; k++) same[w] = Math.max(same[w], (sum[k + w] - sum[k]) / w);
+      float[][][] d = new float[n][][]; for (int j = 0; j < n; j++) if (j != i) { d[j] = new float[x[j].length][all]; for (int t = 0; t < x[j].length; t++) for (int s = 0; s < all; s++) { float z = 1; if (loud[j][t] && loud[i][s]) for (int k = 0; k < DIM; k++) z -= x[j][t][k] * x[i][s][k]; d[j][t][s] = z; } }
+      List<double[]> found = new ArrayList<>();
+      for (int s = 0; s + least <= all && s + 1 < m; s++) { if (Math.max(e[i][s], e[i][s + 1]) < top[i]) continue; int len = Math.min(most, all - s); double[][] fit = new double[n][]; for (int j = 0; j < n; j++) if (j != i) fit[j] = fits(d[j], s, len);
+        for (int k = least; k <= len; k++) { int w = k - 4, to = s + w; if (to > m || Math.max(e[i][to - 1], e[i][to - 2]) < top[i] || (sum[to] - sum[s]) / w < .4 * same[w]) continue; double one = 9, two = 9; for (int j = 0; j < n; j++) if (j != i) { double z = fit[j][k]; if (z < one) { two = one; one = z; } else if (z < two) two = z; } found.add(new double[]{(one + two) / 2, s, k}); low = Math.min(low, (one + two) / 2); } }
+      double[] best = null; for (double[] z : found) if (z[0] <= low + .03 && (best == null || z[2] > best[2] || z[2] == best[2] && z[0] < best[0])) best = z; // the longest part that still fits
+      if (best != null) { far[i] = best[0]; r[i] = new int[]{(int) best[1] * 640, (int) (best[1] + best[2] - 4) * 640}; }
+    }
+    return r;
+  }
+  /** How well the first 1, 2, 3 and more steps from s on fit somewhere into another recording. */
+  private static double[] fits(float[][] d, int s, int most) {
+    float[] cost = new float[most + 1], len = new float[most + 1]; Arrays.fill(cost, 1e9f); cost[0] = 0; double[] best = new double[most + 1]; Arrays.fill(best, 9);
+    for (float[] row : d) { float a = 0, al = 0; for (int i = 1; i <= most; i++) { float up = cost[i], upl = len[i], c = a, l = al; if (cost[i - 1] < c) { c = cost[i - 1]; l = len[i - 1]; } if (up < c) { c = up; l = upl; } a = up; al = upl; cost[i] = c + row[s + i - 1]; len[i] = l + 1; best[i] = Math.min(best[i], cost[i] / len[i]); } } return best;
+  }
+  /** Which recordings sound like the same words: the largest group around one of them, at most so many. d: how far each one is from each other one. A noise, a cut one or somebody else's sentence stays out. */
+  static int[] alike(double[][] d, double limit, int most) {
+    int n = d.length; List<Integer> best = new ArrayList<>(); double sum = 0;
+    for (int c = 0; c < n; c++) { int m = c; List<Integer> l = new ArrayList<>(); for (int k = 0; k < n; k++) if (k != c && (d[c][k] + d[k][c]) / 2 < limit) l.add(k); l.sort(Comparator.comparingDouble(k -> d[m][k] + d[k][m])); while (l.size() > most - 1) l.remove(l.size() - 1); double s = 0; for (int k : l) s += d[c][k] + d[k][c]; s /= Math.max(1, l.size()); l.add(c); if (l.size() > best.size() || l.size() == best.size() && s < sum) { best = l; sum = s; } }
+    Collections.sort(best); int[] r = new int[best.size()]; for (int i = 0; i < r.length; i++) r[i] = best.get(i); return r;
+  }
   /** Call this after known has changed. */
   synchronized void ready() { List<Track> l = new ArrayList<>(); int i = 0; for (Example e : known) { for (float[][] x : e.looks) l.add(new Track(x, i)); i++; } tracks = l.toArray(new Track[0]); }
   private void score() { double[] best = new double[known.size() + 1]; Arrays.fill(best, 9); Track near = null; for (Track t : tracks) if (t.of < best.length) { best[t.of] = Math.min(best[t.of], t.now); if (near == null || t.now < near.now) near = t; } Arrays.sort(best); now = best.length < 3 ? 9 : (best[0] + best[1]) / 2; if (now < low) { low = now; lowFrom = near.since; lowTo = total; } }

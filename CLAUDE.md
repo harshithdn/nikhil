@@ -21,6 +21,7 @@ Nikhil is the user's voice assistant for their Android phone (vivo, Android 16).
   - "dont work on pc version complete the mobile version properly", "dont use this computers" (the phone must do its own thinking, never through a PC)
   - "dont get the api key just connect the subscrition" (the phone uses their Claude subscription)
   - "dont increase volume in pc"
+  - "work with only d drive" (this laptop's C: is full. The project is `D:\nikhil`, the build tools are `D:\nikhil-build-tools`; `android/sdk` is a link to them. Put temporary files on D: too: `TMP`, `TEMP` and `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=...`)
   - "when i say play music it opens the vitune its not playing song it open resuem the song tahst all"
   - "i cant able to work on any app inside it properly"
 - Say "Nikhil" once, then it listens until "stop". It works with the app closed.
@@ -65,7 +66,7 @@ What Google's recogniser does, measured, so don't undo it:
 - Without internet the phone's own recogniser (English) does it alone.
 - A hot phone (charging, video, long tests) slows itself down. Check `dumpsys thermalservice` (0 or 1 is fine) before you trust a speed test.
 
-It goes back to sleep after "stop", after three sentences that were not for it, or when a video plays from the phone's own speaker. With "Listen only to me" (on by default, once a voice is taught) other people's sentences are ignored.
+It goes back to sleep after "stop", after three sentences that were not for it, when a video plays from the phone's own speaker, or after a minute in which nobody could be understood (four phrases without a word). When a sound was only like its name and no recogniser wrote it down (`weak`), it sleeps again after 20 s unless something was understood. Before, one such noise kept it awake for 13 minutes in the street, and all that noise went to Google's recogniser. With "Listen only to me" (on by default, once a voice is taught) other people's sentences are ignored.
 
 ## How it understands
 - One sentence becomes one command, for example `volume|up`. English: `Commands`, `Chat`, `More`. Telugu, Kannada, Hindi: `Tongue` (short commands word by word), `Chat`, `More`. Times: `When`. Sums: `Sum`. All plain Java and tested on the PC.
@@ -98,6 +99,13 @@ Apps, buttons by name or number (`Marks`: "show numbers"), scrolling, zoom, spli
 - **The keys (`Hands.dial`):** the number keys are the page's own buttons. After the first digit it checks whether the page counts it, else it presses the other way. `Latch` forgets the PIN only when the phone says it was wrong or after two times without any effect. Digits, and how many there are, are never logged.
 - **Whose voice (`JarvisService.surely`, `Who.key`):** stricter than "Listen only to me". What counts is the voice the user taught, and "keys": the sound of the last sentences whenever they open the phone themself within 40 s after asking for it. Two keys are needed for each microphone (phone and earbuds), eight are kept. So the first two times Nikhil says "Please unlock it yourself this time. I'm learning your voice."
 - **Never let these count for the lock:** what is learned from everyday commands (`Who.offer`, the second examples), because then somebody else could teach it; and sound played into the microphone by a test (`taped`). A test in `TestSound` watches that.
+- **The sound of the user's own "unlock" (`JarvisService.unlocking`, `unlockFrom`, `unlockLike`, `whole`):** through the earbuds nobody can read this word, not even Google, because the earbuds swallow most of it. But it still sounds like itself. So the user teaches it once (Settings, Voice unlock, "Teach it your unlock"): "Nikhil, unlock" four times, and four more times through the earbuds when they are connected. Kept are sound pictures (setting `unlocks`), like the examples of the name, never a recording: the whole sentence (`found` = true) and "unlock" alone.
+- **The lesson in a loud room (`Wake.common`, `Wake.alike`):** it does not trust the voice detector for where the sentence is. It looks for the words that at least three recordings have in common, so noise in front, other people talking and a wrong try do no harm. Quiet moments never count, because silence is like any other silence. Tested with the user's real sentences and room noise up to 80 % as loud: it learned them every time and left the noise out. A sound shorter than 0.4 s is no try, and there is no new beep for it (`least`). The rules that send Nikhil to sleep are off during a lesson.
+- **On a locked phone the whole sentence is enough:** while it listens for its name it also compares with the whole "Nikhil, unlock" (`whole`, limit .40), and opens without any recogniser. The user's own sentences, 90 minutes apart, are .25 to .38 from each other, everything else .46 and more. "Unlock" alone, after the beep: limit .36, or .40 when nobody understood a word. (It was .45 there, and people talking in a loud room reached that once: the lock page came up, and the voice check kept the phone locked.)
+- **It goes on learning (`unlockMore`):** when a recogniser wrote "unlock" and it was the user's voice, that sound becomes an example too, at most eight for each microphone. The four from the lesson stay.
+- **Other people talking at the same moment:** then the voice is a mix and the check can refuse the user (29 December, 11:50: 33 and 34 where 45 or 42 is needed). They opened the phone themself and that sentence became a key, so it gets better with use. At 11:56 somebody else said it, with a much higher voice: 17 and 15, refused. Don't lower `Who.OPEN` or `Latch.SURE`. Tried and dropped: looking at the voice only where the words are. It was no better and took 0.3 s more.
+- **A lesson also makes keys:** the phone itself asks for the finger, the face or the PIN first (`MainActivity.surely`), so it can only be the owner, and then the four sentences count as keys at once (`Who.trust`). "Teach Nikhil your voice" asks the same as soon as a PIN is stored, because the taught voice opens the phone. Keep both checks.
+- **"Nikhil unlock" in one breath:** it is as short as a slow "Nikhil", so Nikhil took it for its name alone and threw the rest away. Now whatever the recognisers have already written after the name counts (`alone` in `listen`).
 - **Hearing the word:** the recognisers often write "unlock" as "lekin unlock", "unbox" or "an luck". `Tongue.unlocks` takes such spellings only on a locked phone. `opens` is a small offline listener (Vosk) that knows little more than "unlock" and is asked when nobody else understood a command.
 - In test mode the PIN is typed only when neither `dry` nor `hush` is there. So never send a typed "unlock" while the log is on without one of them.
 
@@ -127,8 +135,8 @@ Apps, buttons by name or number (`Marks`: "show numbers"), scrolling, zoom, spli
 - In test mode `test.pcm` (16 kHz, 16 bit, mono) in that folder is mixed into the microphone, so whole sentences can be tested without a sound. The best recordings are the user's own voice from the voice test (`read.txt`). They stay on the phone and the laptop, never in the repository.
 - Empty files in that folder: `dry` (understand, do nothing), `mute` with `hush` (answers are only written down, nothing rings), `sleep` (go back to sleep), `past` (keep Activity entries).
 - `clip|name|te|3|words` lets one of the phone's own voices speak into `clip-name.pcm` without a sound: a quick way to test new sentences in all languages (switch "Listen only to me" off for that and on again afterwards). Such voices are only a first check; the user's own recordings count.
-- On a locked phone the test mode also keeps the sound of each request (`try-*.pcm`, for example `try-090444-bu.pcm`: b the earbuds, p the phone; u understood as "unlock", n not). Delete them after the test.
-- Jobs go into `probe.txt`, one per line, and end with "probe finished" in the log: `type|words` (as if said), `try|recording|languages|raw|0` (what each recogniser writes), `trace|1` (every message of the recognisers), `names|...` and `voice|...` (teach the name and the voice), `door|seconds`, `cold`, `gate`, `still`, `tree`, `opens|clip-.*\.pcm|all` (the small "unlock" listener), `cloud|1` (Google helps with English alone), `unset|key`. While a job runs Nikhil does not listen, so keep it short when the user is trying something. See `Probe.java`.
+- On a locked phone the test mode also keeps the sound of each request (`try-*.pcm`, for example `try-090444-bu.pcm`: b the earbuds or p the phone, then n the name or u the request after it). Delete them after the test.
+- Jobs go into `probe.txt`, one per line, and end with "probe finished" in the log: `type|words` (as if said), `try|recording|languages|raw|0` (what each recogniser writes), `trace|1` (every message of the recognisers), `names|...` and `voice|...` (teach the name and the voice), `door|seconds`, `cold`, `gate`, `still`, `tree`, `opens|clip-.*\.pcm|all` (the small "unlock" listener), `own|file,file,file|b|try-.*\.pcm` (teaches "unlock" from recordings, b for the earbuds, then compares the other files with it), `cloud|1` (Google helps with English alone), `unset|key`. While a job runs Nikhil does not listen, so keep it short when the user is trying something. See `Probe.java`.
 - Tools for this in `android/test/`: `live.py` (recordings into the microphone: what it understood and how fast), `vox.py` (many sentences of the phone's own voices, compared with what they mean), `do.py` (typed commands and their answers), `ui.py` (through the app, with pictures).
 - Check the loudness lines in the log before you trust a listening test: 19 to 60 is a quiet night. An alarm rang through one of ours.
 - Test sentences also in noise (rain, a fan, a TV, a train, music), with a pause after the name, and with minutes of TV talk without the name.
@@ -140,19 +148,20 @@ Version 8.0 is the main version (`main`). In one night: hearing rebuilt (name, v
 ### Tested, and how (29 December)
 - The user's own recordings through the test microphone, quiet room, "Listen only to me" on: the name 12 of 13, commands 33 of 36, half of the answers within 0.85 s of the last word. With rain, a fan, a TV or a train mixed in: the name 31 of 32; sentences 7 of 9 in rain and 27 of 27 with music, a fan and a TV. Three minutes of TV talk, twice: no false wake-up.
 - 200 sentences spoken by the phone's own voices in four languages: 127 right early in the night, 163 in the last run (English 40, Telugu 47, Kannada 37, Hindi 39 of 50 each).
+- Real use on 29 December: a call by voice, "lock the device", "play music" twice, "camera", and unlocking (once through the earbuds, once with the phone's microphone).
+- Voice unlock, last version, on the locked phone in a loud room, with recordings of the user and without typing anything: 3 of 3, about 0.1 s after the last word.
 - Everything else on the list "What it can do" was mostly tried with typed commands, not by voice.
 
 ### Not tested
-- The last two repairs (`Ears.loose`, `Ears.late`) passed the build but have not been on the phone. Check first that commands still come as fast as before.
-- Real use. The user has only done the voice test so far. Earbuds live, talking from far away, two people talking.
-- Voice unlock: with the face, with the PIN, and the lock page's number keys (`Hands.keypad`). The user has to try them.
-- Real calls, sending messages, reading messages, the calendar, taking a photo, scanning a code, the widget, the quick settings button, stopping an alarm by voice while it rings, routines at a set time.
+- Voice unlock with the last version, done by the user on the locked phone: with the phone's microphone and through the earbuds (the earbuds need the lesson once).
+- Talking from far away, two people talking.
+- The rule that sends Nikhil to sleep after a minute in which nobody could be understood. Before it, a noise that sounded like its name kept it awake for 13 minutes (29 December, 9:24), and everything said around the phone went to Google's recogniser.
+- Choosing between several numbers of one contact in a real call, sending messages, reading messages, the calendar, taking a photo, scanning a code, the widget, the quick settings button, stopping an alarm by voice while it rings, routines at a set time, the battery over a whole day.
 - These need a permission the user has not given yet (Settings, Permissions): messages, brightness, answering calls, silent and do not disturb, calendar.
 
 ### Next
-1. Install the newest version, run the compile command, try the user's recordings once more.
-2. Ask what it still hears wrong, look at Activity with the user, and add those sentences to `Chat.LINES` and `android/test/day.txt`.
-3. Voice unlock: repair what the first try shows.
-4. Kannada is the weakest language. An offline speech pack for Hindi and English (India) could help when the internet is weak (ask before the download; there is none for Kannada, and none was found for Telugu).
-5. A language that was not used lately takes 1.0 to 1.4 s, and Claude 1.5 to 4 s. Streaming Claude's answers needs a `brain.py` update.
-6. The user has not picked a voice (1 to 8) yet. Ask before the old 3D look (`Scene`, `ui/`) is deleted.
+1. Ask what it still hears wrong, look at Activity with the user, and add those sentences to `Chat.LINES` and `android/test/day.txt`.
+2. Voice unlock through the earbuds: ask how it goes in daily use.
+3. Kannada is the weakest language. An offline speech pack for Hindi and English (India) could help when the internet is weak (ask before the download; there is none for Kannada, and none was found for Telugu).
+4. A language that was not used lately takes 1.0 to 1.4 s, and Claude 1.5 to 4 s. Streaming Claude's answers needs a `brain.py` update.
+5. The user has not picked a voice (1 to 8) yet. Ask before the old 3D look (`Scene`, `ui/`) is deleted.

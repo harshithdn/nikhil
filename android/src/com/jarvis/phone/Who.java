@@ -66,6 +66,11 @@ final class Who implements AutoCloseable {
   synchronized double key(float[] p, boolean b) { List<float[]> l = b ? keyBuds : keyPhone; if (p == null || l.size() < 2) return 0; double x = -1, y = -1; for (float[] k : l) { double v = like(p, k); if (v > x) { y = x; x = v; } else if (v > y) y = v; } return (x + y) / 2; }
   /** You opened the phone yourself right after this sentence, so it was yours. It must also be a bit like the voice you taught or like the others here, so that somebody next to you does not become a key. */
   synchronized boolean remember(float[] p, boolean b) { if (p == null || phone == null) return false; List<float[]> l = b ? keyBuds : keyPhone; boolean fits = like(p, phone) >= .22 || b && buds != null && like(p, buds) >= .4; for (float[] k : l) fits |= like(p, k) >= .5; if (!fits) return false; l.add(p); while (l.size() > 8) l.remove(0); return true; }
+  /** Sentences said right after the phone itself had asked for your finger or PIN. Those that are the same voice become keys at once. Returns how many. */
+  synchronized int trust(List<float[]> l, boolean b) {
+    List<float[]> good = new ArrayList<>(), k = b ? keyBuds : keyPhone; for (float[] x : l) { double s = 0; int n = 0; for (float[] y : l) if (x != y) { s += like(x, y); n++; } if (n > 1 && s / n >= .4) good.add(x); }
+    if (good.size() < 3) return 0; for (float[] x : good) { k.add(x); while (k.size() > 8) k.remove(0); } return good.size();
+  }
   synchronized void forgetKeys() { keyPhone.clear(); keyBuds.clear(); }
   synchronized String packKeys() { StringBuilder s = new StringBuilder(); for (float[] k : keyPhone) s.append('p').append(pack(k, 1)).append(';'); for (float[] k : keyBuds) s.append('b').append(pack(k, 1)).append(';'); return s.toString(); }
   synchronized void unpackKeys(String s) { forgetKeys(); try { for (String x : s.split(";")) if (x.length() > 9) (x.charAt(0) == 'b' ? keyBuds : keyPhone).add(unpack(x.substring(1))); } catch (RuntimeException e) { forgetKeys(); } }

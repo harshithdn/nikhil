@@ -56,6 +56,11 @@ public class MainActivity extends Activity {
   /** Puts the start of a sentence into the box, for you to finish. */
   void fill(String t) { open(0); home.text.setText(t); home.text.setSelection(t.length()); u.keys(home.text, true); }
   void go(Intent i) { try { startActivity(i); } catch (ActivityNotFoundException e) { u.say("Your phone has no page for this. Look in Settings under Apps, Nikhil."); } }
+  /** Your voice may open this phone, so nobody else may teach it another one while the phone lies open: the phone itself asks for your finger, face or PIN first. Nikhil only learns whether it was right. */
+  void surely(Runnable then) {
+    if (!Latch.has(this)) { then.run(); return; } android.hardware.biometrics.BiometricPrompt p = new android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle("Is it you?").setSubtitle("Your voice will open this phone, so your phone asks first.").setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL).build();
+    p.authenticate(new CancellationSignal(), getMainExecutor(), new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() { @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { then.run(); } @Override public void onAuthenticationError(int code, CharSequence m) { if (code != android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED && code != android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_CANCELED) u.say(String.valueOf(m)); } });
+  }
   void tapped() { JarvisService s = JarvisService.me; if (s != null) s.tapped(); else if (!JarvisService.running) begin(); }
   void toggle() { if (!JarvisService.running) begin(); else stopService(new Intent(this, JarvisService.class)); }
   void permit(String p) { if (shouldShowRequestPermissionRationale(p) || !Brain.prefs(this).getBoolean("asked " + p, false)) { Brain.prefs(this).edit().putBoolean("asked " + p, true).apply(); requestPermissions(p.equals(Manifest.permission.CALL_PHONE) ? new String[]{p, Manifest.permission.ANSWER_PHONE_CALLS} : new String[]{p}, 2); } else go(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); }
