@@ -41,6 +41,8 @@ Nikhil is the user's voice assistant for their Android phone (vivo, Android 16).
 3. Unzip `nikhil-keys.zip` into this folder. It holds `android/jarvis.keystore`, `android/keystore.pass` and `android/termux/www/token`. The user has the zip.
 4. Plug the phone in and unlock it. The user taps Allow for USB debugging on this laptop.
 
+The old laptop's C: drive is nearly full. Each time GitHub Desktop is opened there it downloads its own update (about 1.6 GB), fails for lack of room and leaves C: full. So look at the free space first, and work on D: only.
+
 ## Build and install
 - `bash android/build.sh` (about 25 s) tests the sentences, times and sound code first and makes `android/jarvis.apk`. A failed test stops the build and the old APK stays, so read the output before you install.
 - `tools/platform-tools/adb.exe install -r android/jarvis.apk`. After an install open Nikhil once (Android only allows the microphone from an open app), then go to the home screen.
@@ -54,6 +56,8 @@ All files are in `android/src/com/jarvis/phone/`.
 2. **Awake:** `Ears` gives one phrase to several recognisers (`Ear`) while the user still talks: English on the phone (`near`), and Google's once for each language under "My languages". The phone runs only two of Google's at a time. A language whose words make no sense gives its place to the next one, which hears the phrase from the start (`swap`, `hurry`). With English as the only language, Google's helps only when the user switched that on (Settings, My languages; `JarvisService.cloud`). They did. Without it, nearly everything said through the earbuds was lost: 13 sentences in a row.
 3. **The end of a sentence:** after 270 ms of quiet the recognisers get a whole second of silence at once, which makes them write down the last words. Half a sentence ("open", "call", "remind me to") waits for the rest (`goesOn`).
 4. **Choosing:** `Tongue.choose` takes the language whose words make sense. If nobody wrote a known command, `Guess` compares the sound of everything they wrote with things people often say.
+
+**Whose voice says its name (29 December, a loud room, 2.5 hours):** 45 of 61 wake-ups were false, nearly all in a voice clearly not the user's (`near` under .15) or through the earbuds, where nobody checked. Now such a voice needs a very clear name (.28), and a sound under 0.3 s is no name unless it is very clear. In 309 wake-ups with the user's own recordings, also in noise, `near` was under .15 only once, and that one was clear enough. A value below 0 used to count as "unknown" and went through. Through the earbuds the voice comes from the unlock lesson (`Who.nearKeys`): there all sounds are a bit alike (room .17 to .45, user .47 to .76), so .17 less counts.
 
 What Google's recogniser does, measured, so don't undo it:
 - An empty result means "I have heard this and understood no words". Its error 7 comes up to 3 s later or never. `Ear.blank` counts the empty result as an answer.
@@ -155,7 +159,8 @@ Version 8.0 is the main version (`main`). In one night: hearing rebuilt (name, v
 - Everything else on the list "What it can do" was mostly tried with typed commands, not by voice.
 
 ### Not tested
-- Voice unlock through the earbuds with the last version. The user has to teach it once with the earbuds in (Settings, Voice unlock).
+- Voice unlock through the earbuds on a locked phone. The user did the lesson with them in (29 December, 12:24, 4 examples and 7 keys), but the log shows no unlock through them after it.
+- The stricter rule for waking up, in daily use.
 - Talking from far away, two people talking.
 - The rule that sends Nikhil to sleep after a minute in which nobody could be understood. Before it, a noise that sounded like its name kept it awake for 13 minutes (29 December, 9:24), and everything said around the phone went to Google's recogniser.
 - Choosing between several numbers of one contact in a real call, sending messages, reading messages, the calendar, taking a photo, scanning a code, the widget, the quick settings button, stopping an alarm by voice while it rings, routines at a set time, the battery over a whole day.

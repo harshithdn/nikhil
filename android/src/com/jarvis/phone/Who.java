@@ -86,6 +86,9 @@ final class Who implements AutoCloseable {
   private short[] tail() { short[] x = new short[LEN]; System.arraycopy(ring, at, x, 0, LEN - at); System.arraycopy(ring, 0, x, LEN - at, at); return x; }
   /** The last half second, at once: how much is that you? */
   double quick(boolean buds) { return score(print(tail()), buds); }
+  /** The same look for earbuds whose voice only the unlock lesson taught: its keys are the example. Through the earbuds all sounds are a bit alike (the room .17 to .45, the user .47 to .76), so .17 less counts. -1: nobody knows. */
+  synchronized double nearKeys(float[] p) { return p == null || keyBuds.size() < 3 ? -1 : Math.max(0, like(p, mean(keyBuds)) - .17); }
+  double quickKeys() { synchronized (this) { if (keyBuds.size() < 3) return -1; } return nearKeys(print(tail())); }
   /** Looks at the last half second, beside the listening. Does nothing when the last look is not finished. */
   void look(boolean buds, long time) {
     Future<?> w = work; if (w != null && !w.isDone() || !knows(buds)) return; short[] x = tail(); int r = round;
