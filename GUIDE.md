@@ -63,6 +63,7 @@ The Explore page in the app shows many more, and you can tap them.
 There is also a switch under Settings, Voice unlock, that types your PIN for you. It is off at first. Think before you switch it on: someone near the phone who sounds like you, or plays a recording of you, could then open it. Type the PIN only there, never in a chat.
 Then teach it your "unlock", one time: Settings, Voice unlock, **Teach it your "unlock"**. Put your earbuds in first if you use them. The phone asks for your finger or PIN, then you say "Nikhil, unlock" four times, each time after the beep, and four times more through the earbuds. Other sounds in the room do no harm.
 After that: lock the phone and say "Nikhil, unlock". You can say it in one breath, or say "Nikhil", wait for the beep and say "unlock".
+When it isn't sure that it was you, the screen stays dark and it only beeps, or does nothing. Say it again, closer to the phone. If it still isn't sure, it shows the unlock page for your finger or face.
 Without that lesson it learns by itself: the first two times it says "Please unlock it yourself this time", so open the phone yourself. After that it opens when it hears you.
 
 ## Good to know

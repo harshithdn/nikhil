@@ -62,10 +62,14 @@ final class Who implements AutoCloseable {
   /** What it takes to open the phone by your voice alone. Of 431 other voices the best reached .32, the user's own sentences .54 to .75. */
   static final double OPEN = .45;
   synchronized int keys(boolean b) { return (b ? keyBuds : keyPhone).size(); }
+  /** Not sure, but a bit like you: you with a cold, far away, or while others talk. Other people next to the phone are mostly below. */
+  static final double BIT = .33;
+  /** Somebody asked for the lock and the voice check was not sure. before: what this returned for the last try, 0 when that was more than half a minute ago. 1: nothing happens, 2: it beeps and listens on, 3: the lock page comes up for your finger. So other people talking next to the phone do not light it up, and you still get in when you say it again. */
+  static int doubt(double near, int before) { return Math.min(3, before + (near >= BIT ? 2 : 1)); }
   /** How much this sentence is like the two nearest of those after which you opened the phone yourself. 0 before there are two. */
   synchronized double key(float[] p, boolean b) { List<float[]> l = b ? keyBuds : keyPhone; if (p == null || l.size() < 2) return 0; double x = -1, y = -1; for (float[] k : l) { double v = like(p, k); if (v > x) { y = x; x = v; } else if (v > y) y = v; } return (x + y) / 2; }
-  /** You opened the phone yourself right after this sentence, so it was yours. It must also be a bit like the voice you taught or like the others here, so that somebody next to you does not become a key. */
-  synchronized boolean remember(float[] p, boolean b) { if (p == null || phone == null) return false; List<float[]> l = b ? keyBuds : keyPhone; boolean fits = like(p, phone) >= .22 || b && buds != null && like(p, buds) >= .4; for (float[] k : l) fits |= like(p, k) >= .5; if (!fits) return false; l.add(p); while (l.size() > 8) l.remove(0); return true; }
+  /** You opened the phone yourself right after this sentence, so it was yours. It must also be a bit like the voice you taught or like the others here, so that somebody next to you does not become a key. After the lesson it has to be more like you than before. */
+  synchronized boolean remember(float[] p, boolean b) { if (p == null || phone == null) return false; List<float[]> l = b ? keyBuds : keyPhone; boolean fits = like(p, phone) >= (l.size() < 4 ? .22 : BIT) || b && buds != null && like(p, buds) >= .4; for (float[] k : l) fits |= like(p, k) >= .5; if (!fits) return false; l.add(p); while (l.size() > 8) l.remove(0); return true; }
   /** Sentences said right after the phone itself had asked for your finger or PIN. Those that are the same voice become keys at once. Returns how many. */
   synchronized int trust(List<float[]> l, boolean b) {
     List<float[]> good = new ArrayList<>(), k = b ? keyBuds : keyPhone; for (float[] x : l) { double s = 0; int n = 0; for (float[] y : l) if (x != y) { s += like(x, y); n++; } if (n > 1 && s / n >= .4) good.add(x); }
