@@ -863,3 +863,268 @@ hi	कल मुंबई में बारिश होगी	rain|tomorrow|�
 hi	बारिश का गाना लगाओ	play|बारिश
 hi	इंस्टाग्राम चला दो	open|instagram
 hi	कल दिल्ली में मौसम कैसा रहेगा	weather|दिल्ली
+en	open youtube and search for telugu songs	search|telugu songs|youtube
+en	open whatsapp and message amma i am coming	open|whatsapp + message|amma i am coming|
+en	call dad	call|dad
+en	ring up ravi	call|ravi
+en	text ravi i will be late	message|ravi i will be late|
+en	send a message to ravi saying i will call you later	message|ravi|i will call you later
+en	what did i miss	read|
+en	clear my notifications	clearnotes
+en	turn the brightness up	bright|up
+en	make the screen darker	bright|down
+en	it's too bright	bright|down
+en	it's too loud	volume|down
+en	i can't hear anything	volume|up
+en	is the wifi on	-
+en	connect to wifi	settings|wifi
+en	turn on the hotspot	switch|hotspot|on
+en	turn off mobile data	switch|data|off
+en	how do i get to the airport	route|airport|driving|say
+en	how far is mysore	route|mysore|driving|say
+en	how long will it take to reach the airport	route|airport|driving|say
+en	is there traffic on my way home	-
+en	play kgf songs	play|kgf songs
+en	play some old hindi songs	play|old hindi songs
+en	play something nice	play|
+en	play the latest telugu songs	play|latest telugu songs
+en	play arijit singh	-
+en	play shape of you on spotify	-
+en	what song is this	playing
+en	who sings this	-
+en	add this song to my favourites	like
+en	subscribe	button|subscribe
+en	open comments	button|comments
+en	go live	-
+en	take a video	photo|video
+en	take a picture in 5 seconds	-
+en	switch to the front camera	-
+en	show me my last photo	photos
+en	delete this photo	-
+en	send this photo to amma	-
+en	set a timer for ten minutes	countdown|600|
+en	cancel the timer	countdown|cancel|
+en	stop the alarm	alarm|cancel|
+en	wake me up at five	alarm|5:00?|
+en	set an alarm for every day at six	alarm|daily 6:00?|
+en	remind me every day at nine to take medicine	remind|take medicine|daily 9:00?
+en	add milk to my shopping list	list|add|milk|shopping
+en	what's on my shopping list	list|read||shopping
+en	note down that the car key is in the drawer	list|add|the car key is in the drawer|notes
+en	where is my car key	-
+en	what is 15 percent of 2000	sum|15 / 100 * 2000
+en	convert 5 kilometers to miles	unit|5 kilometres is 3.11 miles
+en	how many days until diwali	-
+en	when is the next holiday	-
+en	what day is 15 august	weekday|8-15-0|15 august
+en	translate good morning to kannada	translate|good morning|Kannada
+en	how do you say thank you in telugu	translate|thank you|Telugu
+en	what does resilience mean	meaning|resilience
+en	who is the prime minister of india	-
+en	what is the capital of australia	-
+en	flip a coin	luck|coin
+en	roll a dice	luck|dice
+en	pick a number between 1 and 10	luck|1|10
+en	good morning nikhil	brief
+en	turn off the phone	power
+en	switch off my phone	power
+en	put the phone on charging	-
+en	is my phone hot	-
+en	clean my phone	-
+en	update my apps	-
+en	go to settings	open|settings
+en	show my downloads	-
+en	scan a qr code	-
+en	pay ravi 100 rupees	-
+en	check my bank balance	-
+en	what's my phone number	-
+en	what time is my alarm	alarm|next|
+en	is it going to rain in hyderabad tomorrow	rain|tomorrow|hyderabad
+en	cricket score	score|
+en	who won the match	score|
+en	gold price today	web|gold price today
+en	petrol price in bangalore	web|petrol price in bangalore
+en	news	news|
+en	tell me the news in telugu	news|telugu
+en	read this for me	aloud
+en	what is on my screen	-
+en	click on login	tap|login
+en	type hello how are you	type|hello how are you
+en	press enter	edit|enter
+en	scroll down a little	scroll|down
+en	turn the page	-
+en	paste it here	edit|paste
+en	undo	edit|undo
+en	open youtube and play kesariya	watch|kesariya
+en	open youtube and play a song	watch|songs
+en	open youtube and play the first video	open|youtube + nth|1
+en	open flipkart and search for shoes	site|flipkart|shoes
+en	open google and search for hotels	open|google + search|hotels|google
+en	open maps and search for petrol pump	search|petrol pump|maps
+en	ring ravi	call|ravi
+en	give ravi a call	call|ravi
+en	dial up ravi	call|ravi
+en	ring my phone	ring
+en	phone settings	open|settings
+en	play me something	play|
+en	start youtube	open|youtube
+en	youtube open chahie	open|youtube
+en	youtube open chahiye	open|youtube
+en	nikhil youtube open chahie	open|nikhil youtube
+en	open chahie	-
+en	whatsapp open chahiye	open|whatsapp
+en	youtube open cheyi	open|youtube
+en	youtube open cheyyi	open|youtube
+en	youtube open madu	open|youtube
+en	youtube open maadi	open|youtube
+en	youtube open karo	open|youtube
+en	youtube open kar	open|youtube
+en	camera open cheyyandi	open|camera
+en	youtube open please	open|youtube
+en	last app	lastapp
+en	go to the last app	lastapp
+en	open the last app	lastapp
+en	how far is the airport	route|airport|driving|say
+en	stop the video	media|pause
+en	show my alarms	alarm|show|
+hi	युटुब ओपन चाहिए	open|yutub
+hi	यूट्यूब ओपन चाहिए	open|yutyub
+hi	मुझे यूट्यूब चाहिए	-
+hi	निखिल युटुब ओपन चाहिए	open|yutub
+te	అమ్మకి కాల్ చేసి స్పీకర్ లో పెట్టు	-
+te	నాన్నకి మెసేజ్ పెట్టు నేను వస్తున్నాను అని	message|nanna|నేను వస్తున్నాను
+te	రవికి వాట్సాప్ లో మెసేజ్ పంపు	message|ravi|
+te	నాకు ఎవరైనా కాల్ చేశారా	read|calls
+te	కొత్త మెసేజ్‌లు ఉన్నాయా	read|messages
+te	మెసేజ్‌లు చదువు	read|messages
+te	నోటిఫికేషన్స్ చదువు	read|
+te	నోటిఫికేషన్స్ తీసేయ్	clearnotes
+te	యూట్యూబ్ లో తెలుగు పాటలు వెతుకు	search|తెలుగు పాటలు|youtube
+te	యూట్యూబ్ ఓపెన్ చేసి పాటలు పెట్టు	-
+te	రెండో వీడియో పెట్టు	nth|2
+te	మొదటిది ఓపెన్ చెయ్	nth|1
+te	వీడియో ఆపు	media|pause
+te	వీడియో ముందుకు జరుపు	seek|10
+te	10 సెకన్లు వెనక్కి	seek|-10
+te	మొబైల్ డేటా ఆపేయ్	switch|data|off
+te	ఫోన్ స్విచ్ ఆఫ్ చెయ్	power
+te	రీస్టార్ట్ చెయ్	power
+te	అలారం తీసేయ్	alarm|cancel|
+te	నా అలారాలు చూపించు	alarm|show|
+te	రోజూ ఉదయం ఆరు గంటలకు అలారం పెట్టు	alarm|daily 6:00|
+te	టైమర్ ఆపు	countdown|cancel|
+te	షాపింగ్ లిస్ట్ లో పాలు చేర్చు	list|add|పాలు|shopping
+te	షాపింగ్ లిస్ట్ చదువు	list|read||shopping
+te	నోట్ రాసుకో కారు తాళం డ్రాయర్ లో ఉంది	list|add|కారు తాళం డ్రాయర్ లో ఉంది|notes
+te	200 లో 15 శాతం ఎంత	unit|30
+te	100 డాలర్లు ఎన్ని రూపాయలు	money|100|USD|INR
+te	బంగారం ధర ఎంత	web|బంగారం ధర ఎంత
+te	విమానాశ్రయం ఎంత దూరం	route|విమానాశ్రయం|driving|say
+te	మైసూర్ కి ఎంత టైమ్ పడుతుంది	route|mysore|driving|say
+te	గుడ్ మార్నింగ్ ని కన్నడలో ఏమంటారు	translate|గుడ్ మార్నింగ్|Kannada
+te	కథ చెప్పు	-
+te	కాయిన్ వేయి	luck|coin
+te	గుడ్ మార్నింగ్	brief
+te	గుడ్ మార్నింగ్ నిఖిల్	brief
+te	నువ్వు ఏం చేయగలవు	talk|can
+te	నిన్ను ఎవరు చేశారు	talk|maker
+te	చివరి ఫోటో చూపించు	photos
+te	పేజీ చదువు	aloud
+te	స్క్రీన్ మీద ఏముంది	-
+te	నంబర్లు చూపించు	marks|on
+te	మూడు నొక్కు	mark|3
+te	లాగిన్ నొక్కు	tap|login
+te	హలో అని టైప్ చెయ్	type|hello
+te	ఎంటర్ నొక్కు	edit|enter
+te	కాపీ చెయ్	edit|copy
+te	పేస్ట్ చెయ్	edit|paste
+te	కాల్ ఎత్తు	answer
+te	జొమాటో ఓపెన్ చెయ్	open|jomato
+te	ఫేస్‌బుక్ ఓపెన్ చెయ్	open|phesbuk
+te	క్యాలిక్యులేటర్ ఓపెన్ చెయ్	open|kyalikyuletar
+te	ప్లే స్టోర్ ఓపెన్ చెయ్	open|play store
+te	క్రోమ్ ఓపెన్ చెయ్	open|krom
+te	మ్యాప్స్ ఓపెన్ చెయ్	open|myaps
+te	ఆఖరి యాప్ ఓపెన్ చెయ్	lastapp
+te	యాప్స్ అన్నీ క్లోజ్ చెయ్	talk|closeall
+kn	ಅಮ್ಮನಿಗೆ ಕಾಲ್ ಮಾಡಿ ಸ್ಪೀಕರ್ ಗೆ ಹಾಕು	-
+kn	ಅಪ್ಪನಿಗೆ ಮೆಸೇಜ್ ಮಾಡು ನಾನು ಬರ್ತಿದ್ದೀನಿ ಅಂತ	message|appa|ನಾನು ಬರ್ತಿದ್ದೀನಿ
+kn	ರವಿಗೆ ವಾಟ್ಸಾಪ್ ಅಲ್ಲಿ ಮೆಸೇಜ್ ಕಳಿಸು	message|ravi|
+kn	ಯಾರಾದರೂ ಕಾಲ್ ಮಾಡಿದ್ರಾ	read|calls
+kn	ಹೊಸ ಮೆಸೇಜ್ ಇದೆಯಾ	read|messages
+kn	ಮೆಸೇಜ್ ಓದು	read|messages
+kn	ಯೂಟ್ಯೂಬ್ ಅಲ್ಲಿ ಕನ್ನಡ ಹಾಡು ಹುಡುಕು	search|ಕನ್ನಡ ಹಾಡು|youtube
+kn	ಯೂಟ್ಯೂಬ್ ಓಪನ್ ಮಾಡಿ ಹಾಡು ಹಾಕು	-
+kn	ಎರಡನೇ ವಿಡಿಯೋ ಹಾಕು	nth|2
+kn	ಮೊದಲನೇದು ಓಪನ್ ಮಾಡು	nth|1
+kn	ವಿಡಿಯೋ ನಿಲ್ಲಿಸು	media|pause
+kn	ಮೊಬೈಲ್ ಡೇಟಾ ಆಫ್ ಮಾಡು	switch|data|off
+kn	ಫೋನ್ ಸ್ವಿಚ್ ಆಫ್ ಮಾಡು	power
+kn	ಅಲಾರಂ ತೆಗಿ	alarm|cancel|
+kn	ನನ್ನ ಅಲಾರಂ ತೋರಿಸು	alarm|show|
+kn	ದಿನಾ ಬೆಳಿಗ್ಗೆ ಆರು ಗಂಟೆಗೆ ಅಲಾರಂ ಇಡು	alarm|daily 6:00|
+kn	ಶಾಪಿಂಗ್ ಲಿಸ್ಟ್ ಗೆ ಹಾಲು ಸೇರಿಸು	list|add|ಹಾಲು|shopping
+kn	ಶಾಪಿಂಗ್ ಲಿಸ್ಟ್ ಓದು	list|read||shopping
+kn	ನೋಟ್ ಬರ್ಕೋ ಕಾರ್ ಕೀ ಡ್ರಾಯರ್ ಅಲ್ಲಿ ಇದೆ	list|add|ಕಾರ್ ಕೀ ಡ್ರಾಯರ್ ಅಲ್ಲಿ ಇದೆ|notes
+kn	100 ಡಾಲರ್ ಎಷ್ಟು ರೂಪಾಯಿ	money|100|USD|INR
+kn	ಚಿನ್ನದ ಬೆಲೆ ಎಷ್ಟು	web|ಚಿನ್ನದ ಬೆಲೆ ಎಷ್ಟು
+kn	ಮೈಸೂರಿಗೆ ಎಷ್ಟು ದೂರ	route|ಮೈಸೂರು|driving|say
+kn	ಮೈಸೂರಿಗೆ ಎಷ್ಟು ಟೈಮ್ ಆಗುತ್ತೆ	route|ಮೈಸೂರು|driving|say
+kn	ಗುಡ್ ಮಾರ್ನಿಂಗ್ ಅನ್ನು ತೆಲುಗಲ್ಲಿ ಏನಂತಾರೆ	translate|ಗುಡ್ ಮಾರ್ನಿಂಗ್|Telugu
+kn	ಶುಭ ರಾತ್ರಿ	talk|night
+kn	ಗುಡ್ ಮಾರ್ನಿಂಗ್ ನಿಖಿಲ್	brief
+kn	ನೀನು ಏನು ಮಾಡಬಲ್ಲೆ	talk|can
+kn	ವಿಡಿಯೋ ತೆಗಿ	photo|video
+kn	ಪೇಜ್ ಓದು	aloud
+kn	ನಂಬರ್ ತೋರಿಸು	marks|on
+kn	ಮೂರು ಒತ್ತು	mark|3
+kn	ಲಾಗಿನ್ ಒತ್ತು	tap|login
+kn	ಹಲೋ ಅಂತ ಟೈಪ್ ಮಾಡು	type|hello
+kn	ಕಾಪಿ ಮಾಡು	edit|copy
+kn	ಫ್ಲಿಪ್‌ಕಾರ್ಟ್ ಅಲ್ಲಿ ಶೂಸ್ ತೋರಿಸು	site|flipkart|shoes
+kn	ಕ್ಯಾಲ್ಕುಲೇಟರ್ ಓಪನ್ ಮಾಡು	open|kyalkuletar
+kn	ಪ್ಲೇ ಸ್ಟೋರ್ ಓಪನ್ ಮಾಡು	open|play store
+kn	ಎಲ್ಲಾ ಆಪ್ ಕ್ಲೋಸ್ ಮಾಡು	talk|closeall
+hi	मम्मी को कॉल करके स्पीकर पर डालो	-
+hi	पापा को मैसेज करो कि मैं आ रहा हूँ	message|papa|मैं आ रहा हूँ
+hi	रवि को व्हाट्सएप पे मैसेज भेजो	message|ravi|
+hi	किसी ने कॉल किया क्या	read|calls
+hi	नया मैसेज है क्या	read|messages
+hi	मैसेज पढ़ो	read|messages
+hi	यूट्यूब पे हिंदी गाने सर्च करो	search|हिंदी गाने|youtube
+hi	यूट्यूब खोल के गाना चलाओ	-
+hi	दूसरा वीडियो चलाओ	nth|2
+hi	पहला वाला खोलो	nth|1
+hi	वीडियो रोको	media|pause
+hi	वीडियो आगे करो	seek|10
+hi	10 सेकंड पीछे करो	seek|-10
+hi	मोबाइल डेटा बंद करो	switch|data|off
+hi	फोन स्विच ऑफ कर दो	power
+hi	फोन रीस्टार्ट करो	power
+hi	अलार्म हटा दो	alarm|cancel|
+hi	मेरे अलार्म दिखाओ	alarm|show|
+hi	रोज सुबह छह बजे का अलार्म लगाओ	alarm|daily 6:00|
+hi	टाइमर बंद करो	countdown|cancel|
+hi	शॉपिंग लिस्ट में दूध जोड़ो	list|add|दूध|shopping
+hi	शॉपिंग लिस्ट पढ़ो	list|read||shopping
+hi	नोट कर लो गाड़ी की चाबी दराज में है	list|add|गाड़ी की चाबी दराज में है|notes
+hi	200 का 15 प्रतिशत कितना है	unit|30
+hi	100 डॉलर कितने रुपये	money|100|USD|INR
+hi	एयरपोर्ट कितनी दूर है	route|एयरपोर्ट|driving|say
+hi	मैसूर पहुंचने में कितना टाइम लगेगा	route|mysore|driving|say
+hi	गुड मॉर्निंग को कन्नड़ में क्या कहते हैं	translate|गुड मॉर्निंग|Kannada
+hi	शुभ रात्रि	talk|night
+hi	गुड मॉर्निंग निखिल	brief
+hi	तुम क्या क्या कर सकते हो	talk|can
+hi	पेज पढ़ो	aloud
+hi	नंबर दिखाओ	marks|on
+hi	तीन दबाओ	mark|3
+hi	लॉगिन दबाओ	tap|login
+hi	लॉगिन पर क्लिक करो	tap|login
+hi	हेलो टाइप करो	type|हेलो
+hi	कॉपी करो	edit|copy
+hi	पेस्ट करो	edit|paste
+hi	लंदन में टाइम क्या हो रहा है	clock|Europe/London|लंदन
+hi	कैलकुलेटर खोलो	open|kailkuletar
+hi	प्ले स्टोर खोलो	open|play store
+hi	सारे ऐप बंद कर दो	talk|closeall

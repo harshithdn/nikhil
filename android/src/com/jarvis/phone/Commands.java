@@ -54,7 +54,7 @@ final class Commands {
     if (!is(t, ".*\\b(youtube|spotify|video|jio|movie|film|first|second|third|fourth|fifth|this|that|these|it|one|top)\\b.*") && !t.contains(" and ")) {
       if ((m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any )?(?:songs?|music) (?:by|of|from|called|named) (.+?)" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (?:me )?(?:some |the |a |any |my )?(.+? (?:songs?|music|gaana|gaane))" + tune + "?", t)) != null || (m = m("(?:play|put on|start) (.+?)" + tune, t)) != null) return c("play", m.group(1));
     }
-    Matcher last = m("(?!(?:is|are|was|why|what|when|how|who|which|where|can|could|do|does|did|keep|leave|not|don't)\\b)([\\p{L}\\p{M}\\d' ]{3,30}?) open(?: it| please| now)*", t); if (last != null && last.group(1).split(" ").length < 4) return c("open", last.group(1).replaceFirst("^(please|the|my) ", "")); // "youtube open", the Indian way
+    Matcher last = m("(?!(?:is|are|was|why|what|when|how|who|which|where|can|could|do|does|did|keep|leave|not|don't)\\b)([\\p{L}\\p{M}\\d' ]{3,30}?) open(?: it| please| now| chah\\w*| chaiye| karo| kar| do| che\\w*| ma+d\\w*)*", t); if (last != null && last.group(1).split(" ").length < 4) return c("open", last.group(1).replaceFirst("^(please|the|my) ", "")); // "youtube open", the Indian way
     if (t.equals("resume")) return c("media", "play"); if (is(t, "(answer|pick up|attend|receive)( the| this)?( call| phone)|answer it")) return c("answer");
     if ((m = m("(play|pause|next|previous)(?:(?: the)?(?: music| song| video| track))?", t)) != null) return c("media", m.group(1));
     if ((m = m("(?:turn |switch )?(on|off)?\\s?(?:the )?(?:torch|flashlight|flash light)\\s?(on|off)?", t)) != null) return c("torch", "off".equals(m.group(1)) || "off".equals(m.group(2)) ? "off" : "on");
@@ -70,7 +70,7 @@ final class Commands {
     if ((m = m("(?:send )?(?:a )?(?:whatsapp )?(?:message|whatsapp)(?: to)? (.+?)(?: on whatsapp)?", t)) != null) return c("message", m.group(1), "");
     if ((m = m("(?:tap|press|click)(?: on)? (?!.* (?:and|then) )(.+)", t)) != null) return c("tap", m.group(1));
     if ((m = m("type (.+?)(?: (?:in|into|on) (?:the |this )?(?:(?:search|message|text|chat) ?)?(?:box|bar|field))?", t)) != null) return c("type", m.group(1));
-    if ((m = m("(?:open|launch|start) (?:the )?(.+?)(?: app)?", t)) != null && !m.group(1).matches(".*\\b(and|then|on|in|for|my last|new|a)\\b.*")) return c("open", m.group(1));
+    if ((m = m("(?:open|launch|start) (?:the )?(.+?)(?: app)?", t)) != null && !m.group(1).matches(".*\\b(and|then|on|in|for|my last|new|a)\\b.*|chah\\w*|chaiye|karo|kar|kar do|chey\\w*|ma+d[aiu]\\w*")) return c("open", m.group(1));
     k = Chat.near(t); return k != null ? k : More.about(t);
   }
 
