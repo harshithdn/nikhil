@@ -124,7 +124,7 @@ final class Tongue {
     if (only(k, "MUSIC") && w.length > 1 && w.length < 5) return c("play", ""); // "some song"
     if (has(k, "HOME") && only(k, "HOME GO SCREEN IN")) return c("home"); if (has(k, "BACK") && only(k, "BACK GO IN")) return c("back");
     if ((has(k, "ABOVE") || has(k, "BELOW") || has(k, "SCROLL")) && only(k, "SCROLL SCREEN GO ABOVE BELOW SHOW") && (did || k.size() > 1)) return c("scroll", has(k, "ABOVE") ? "up" : "down");
-    if ((up || down) && only(k, "UP DOWN NUM")) return c("volume", up ? "up" : "down"); // "a little louder", also when the word sound came out as the number seven
+    if ((up || down) && only(k, "UP DOWN NUM") && (w.length > 1 || rough(text).matches(".*(?:o|u|andi|siri)"))) return c("volume", up ? "up" : "down"); // one word alone has to be an order: "badhao", "penchu". Somebody in the room said "bada" (big), and the volume went up. "a little louder", also when the word sound came out as the number seven
     if (only(k, "STOP ENOUGH")) return c("stop"); if (k.size() == 1 && k.contains("PAUSE")) return c("media", "pause"); return null;
   }
   private static final String[][] SWITCH = {{"wifi", "v[ai]+ ?f[ai]+y?(?:ni|nu)?|vaya? ?fay?"}, {"bluetooth", "blu\\w* ?t[uo]+t?h?(?:ni|nu)?"}, {"hotspot", "hot?a?t? ?s?p[ao]t(?:ni|nu)?|h[ao]ta? ?s?p[ao]t(?:ni|nu)?"}, {"saver", "b[ye]*a?i?t[ae]r[iy] sev[ae]r|pav[ae]r seving"}, {"data", "(?:mobail |mobil )?(?:deta|data)(?:ni|nu)?|int[ae]rnet|net"}, {"airplane", "eroplen(?: mod)?|e[iy]+ra?plen(?: mod)?|flait mod"}, {"dark", "dark mod|dark tim"}, {"rotation", "[ao]t[ou]m?\\w* ?rotet\\w*|rotesan"}, {"location", "lokesan|jipies|gps"}, {"dnd", "du ?n[ao]t dist[ae]rb"}, {"silent", "sail[ea]nt(?: mod)?"}, {"vibrate", "vaibre\\w+(?: mod)?|vaibr\\w+(?: mod)?"}};

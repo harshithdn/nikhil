@@ -262,7 +262,7 @@ public class JarvisService extends Service {
         if (m.isEmpty()) { if (!taped) trace(last, "x");
           heard = ""; long now = SystemClock.elapsedRealtime(); if (blankSince != used) { blankSince = used; blanks = 0; } if (first) { if (!beeped) beep(true); maybe(); }
           else if (asking == null && ++blanks > 3 && now - used > 60000 && !busy() && Bell.now == null) asleep("nobody could be understood for a minute"); // a street, a kitchen or people talking to each other
-          else if (asking == null && whom == 1 && knowsYou() && voiced * BLOCK > RATE * 1.1 && pardon <= used && !busy() && Bell.now == null) { pardon = now; note("your voice, but no words: asks again"); tell(again()); } // silence would leave you guessing
+          else if (asking == null && whom == 1 && knowsYou() && voiced * BLOCK > RATE * 1.1 && pardon <= used && now - pardon > 30000 && !busy() && Bell.now == null) { pardon = now; note("your voice, but no words: asks again"); tell(again()); } // silence would leave you guessing
           return;
         }
         boolean named = false; for (List<String> l : m.values()) for (String x : l) named |= Tongue.wake(x) > 0 || learned(x); if (named || woke && !weak) { strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); } woke |= named; wrote = m; s = Tongue.choose(m, tongue, open, first || woke); if (s.lang.equals("en") && m.containsKey("en")) for (String x : m.get("en")) s.near.add(Tongue.strip(clean(x)));
@@ -891,7 +891,7 @@ public class JarvisService extends Service {
       case "back": return global(Hands.GLOBAL_ACTION_BACK);
       case "recents": return global(Hands.GLOBAL_ACTION_RECENTS);
       case "notifications": return global(Hands.GLOBAL_ACTION_NOTIFICATIONS);
-      case "unlock": if (!locked() && getSystemService(PowerManager.class).isInteractive()) return "Your phone is already unlocked."; knowsNow = false; unlocked(); return knowsNow ? "Got it. From now on I open it when I hear you." : "Done.";
+      case "unlock": if (!locked() && getSystemService(PowerManager.class).isInteractive()) return "Your phone is already unlocked."; pardon = SystemClock.elapsedRealtime(); /* now you use it and talk to others: no "once more?" */ knowsNow = false; unlocked(); return knowsNow ? "Got it. From now on I open it when I hear you." : "Done.";
       case "lock": if (locked() && !getSystemService(PowerManager.class).isInteractive()) { unlocked(); return "Done."; } hands().performGlobalAction(Hands.GLOBAL_ACTION_LOCK_SCREEN); return "Locked.";
       case "songs": go(new Intent(Intent.ACTION_SEARCH).setPackage(TUNE).putExtra(SearchManager.QUERY, a)); return "Searching for " + a + ".";
       case "scroll": unlocked(); if (!hands().scroll(a)) throw new Retry("I can't scroll here."); return "Done.";
