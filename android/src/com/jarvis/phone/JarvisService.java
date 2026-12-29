@@ -224,6 +224,7 @@ public class JarvisService extends Service {
     if (Tongue.steps(Tongue.of(old), old) == null || Commands.like(Commands.squash(Tongue.latin(old)), Commands.squash(Tongue.latin(x))) > .45) Past.fix(this, old, x); if (busy()) cancel(); return exact(x); // another wish is no correction
   }
 
+  private long pardon; // when it last asked you to say it again
   /** Decide what one phrase was and act on it. */
   private void hear(String raw) throws Exception {
     boolean box = raw.startsWith("\t"), first = justWoke, woke = false, beeped = first && rung; String t = clean(box && raw.matches("(?is).*\\b(add|put|list|buy)\\b.*") ? raw.replaceAll(",\\s*(?:and\\s)?", " and ") : raw); Map<String, List<String>> quick = ready; ready = null; Ears e = ears; ears = null; Tongue.Said s; Map<String, List<String>> wrote = null; long t0 = SystemClock.elapsedRealtime();
@@ -233,7 +234,11 @@ public class JarvisService extends Service {
         if (!first && !on()) { if (!called(e)) { heard = ""; return; } woke = awake = beeped = true; strays = 0; fuse = 0; almost = 0; used = SystemClock.elapsedRealtime(); note("its name after all"); beep(true); } // asleep: only the name counts
         if (e == null) { e = new Ears(this, lang, expected()); e.put(lifted(last, last.length)); } e.first = first; widen(e);
         Map<String, List<String>> m = quick != null ? quick : e.finish(2600, spoken(), x -> known(said(x, first)) && !Tongue.shaky(said(x, first)) && !Ears.thin(said(x, first), spoken()), open); note("heard " + m + " " + (SystemClock.elapsedRealtime() - t0) + " ms: " + e.times(t0));
-        if (m.isEmpty()) { heard = ""; if (first) { if (!beeped) beep(true); maybe(); } return; }
+        if (m.isEmpty()) {
+          heard = ""; long now = SystemClock.elapsedRealtime(); if (first) { if (!beeped) beep(true); maybe(); }
+          else if (asking == null && whom == 1 && knowsYou() && voiced * BLOCK > RATE * 1.1 && now - pardon > 12000 && !busy() && Bell.now == null) { pardon = now; note("your voice, but no words: asks again"); tell(tongue.equals("te") ? "మళ్ళీ చెప్పండి?" : tongue.equals("kn") ? "ಇನ್ನೊಮ್ಮೆ ಹೇಳಿ?" : tongue.equals("hi") ? "फिर से बोलिए?" : "Sorry, once more?"); } // silence would leave you guessing
+          return;
+        }
         for (List<String> l : m.values()) for (String x : l) woke |= Tongue.wake(x) > 0 || learned(x); if (woke) { strays = 0; fuse = 0; used = SystemClock.elapsedRealtime(); } wrote = m; s = Tongue.choose(m, tongue, open, first || woke); if (s.lang.equals("en") && m.containsKey("en")) for (String x : m.get("en")) s.near.add(Tongue.strip(clean(x)));
       }
     } finally { if (e != null) e.drop(); }
