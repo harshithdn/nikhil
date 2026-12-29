@@ -33,35 +33,58 @@ Turn USB debugging off when you're not using Nikhil.
 ## Tests
 `python test_jarvis.py logic` (also `speech`, `claude`)
 
-# Nikhil on the phone (version 7.1, no PC needed)
+# Nikhil on the phone (version 8.0, no PC needed)
 Claude runs on the phone itself, inside the Termux app, signed in with your own Claude subscription. There is no API key.
 
 **Start:** open the Nikhil app once. After that you can leave it, and the screen can be off.
-**Use:** say "Nikhil", wait for the beep, then talk normally. It keeps listening until you say "stop".
+**Use:** say "Nikhil", wait for the beep, then talk normally. You can also say it in one go: "Nikhil, open YouTube". It keeps listening until you say "stop".
+**Languages:** English, Telugu, Kannada and Hindi, also mixed. Choose yours in Settings, My languages. Fewer languages are a little faster.
 **Interrupt:** say "stop" or "Nikhil" while it speaks, or tap the floating button.
 
-- Ask anything, or give a task with several steps. Reminders of what it can do are in the app.
-- **Music:** "play music" opens ViTune and carries on with your last song. "Play" and a song name with "on ViTune" finds that song. While music plays, say "Nikhil" first, then "next song" or "stop the music".
-- **Inside an app:** say what you see: "open chats", "reels", a person's name, "the first video", "search for ...", "scroll down", "type ...".
+## Things to say
+The Explore page in the app shows many more, and you can tap them.
+- **Apps and screen:** "open WhatsApp", "go back", "scroll down", "press Search", "show numbers" and then "press 5", "read the screen", "split the screen", "take a screenshot"
+- **Music and YouTube:** "play music", "play Arijit Singh songs", "next song", "search for Telugu songs on YouTube", "play the second video", "skip the ad", "full screen"
+- **Day:** "wake me up at 6", "remind me to call Amma tomorrow at 10", "timer for 20 minutes", "add milk to my shopping list", "note down that ..."
+- **Questions:** "weather tomorrow", "will it rain today", "cricket score", "news", "25 times 4", "100 dollars in rupees", "translate good morning to Kannada", "how far is Hyderabad", or anything else (Claude answers)
+- **People:** "call Amma", "message Ravi I'm coming", "call Papa on WhatsApp". It asks you before it calls or sends.
+- **Your own commands:** "when I say good night, turn on do not disturb and set the volume to 10"
+
+## If it hears something else
+- Say "no, I said ..." and the right words. It learns that. You can also fix it in the app: Activity, then "Wrong words".
+- In a loud room, say the name a little louder, or tap the floating button.
+- Teach it your voice: Settings, Hearing and microphone, "Teach Nikhil your voice". Do it once more with your earbuds in, if you use them.
+- "Listen only to me" ignores a TV and other people. Switch it off there if others should use Nikhil too.
+- If it wakes too seldom or too often: Settings, Hearing and microphone, "How easily its name wakes Nikhil".
+- Slow answers mostly come from weak internet or a hot phone.
+
+## Unlocking the phone
+"Nikhil, unlock" lights up the screen and opens the phone's own unlock page, so your face opens it. Set up face unlock in the phone's settings for that.
+There is also a switch under Settings, Voice unlock, that types your PIN for you. It is off. Think before you switch it on: someone near the phone who sounds like you, or plays a recording of you, could then open it. Type the PIN only there, never in a chat.
+
+## Good to know
 - The phone must be unlocked for opening apps and pressing buttons. Questions work while it is locked.
 - Calls, messages, and risky buttons (Send, Delete, Pay) need a spoken "yes". Payment and banking apps are never opened or read.
 - **Settings, the Play Store and Termux:** your phone switches screen control off in these, and back on about 9 seconds after you leave. The floating button disappears meanwhile. This is normal.
-- It ignores voices much quieter than the person who said "Nikhil". It can't tell people apart, so say "stop" when you're done.
+- The earbuds' microphone can't listen while music plays through them. The phone's own microphone listens for the name then.
+- It doesn't know the alarms of the phone's clock app, only the ones you set with Nikhil.
 
 ## If something is wrong
 - **After a phone restart:** open Nikhil once. Termux shows for a few seconds, then you're back.
 - **"Claude isn't running":** open Termux once. Don't swipe Termux away from your recent apps.
 - **"Claude needs you to sign in again":** in Termux, type `bash signin.sh` and approve in Chrome.
-- **It doesn't wake up:** in the app, tap "Teach Nikhil my voice".
 - **You can't hear it:** raise the phone's media volume.
+- **It says it isn't allowed:** Settings, Permissions shows what is missing.
 
 ## Privacy and limits
-- Your voice becomes text on the phone. What you ask, and the words on the screen when a task needs them, go to Claude.
+- It listens for its name on the phone itself. What you say after the name goes to Google's speech service, because it understands Telugu, Kannada and Hindi. With English only, that stays on the phone too.
+- What you ask, and the words on the screen when a task needs them, go to Claude. Weather, facts and prices come from free public services, which only get the topic or the city.
+- Your voice example stays on the phone, and you can delete it there.
 - Use counts towards your Claude subscription limits.
 - Claude Code does not officially support Android, so an update could break it.
 
 ## Working from another laptop
-Everything is in the private GitHub repo, except the app's key and the token. They are in `nikhil-keys.zip`: keep that file private and backed up, because without it the app on the phone can't be updated.
+Everything is in the GitHub repo, which is public, except the app's key and the token. They are in `nikhil-keys.zip`: keep that file private and backed up, because without it the app on the phone can't be updated.
 1. Open Claude on that laptop, sign in to GitHub, and ask Claude to clone the repo.
 2. Unzip `nikhil-keys.zip` into the folder.
 3. Plug in the phone, unlock it, and tell Claude "read CLAUDE.md and continue".

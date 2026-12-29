@@ -68,6 +68,7 @@ final class Chat {
     "talk|can=నీకు ఏమేమి వచ్చు;నీకు ఏం వచ్చు;నువ్వు ఏం చేయగలవు;నువ్వు ఏమేం చేయగలవు;నువ్వు ఏమి చేయగలవు;ನಿನಗೆ ಏನೇನು ಗೊತ್ತು;ನಿನಗೆ ಏನೇನು ಬರುತ್ತೆ;ನೀನು ಏನೇನು ಮಾಡ್ತೀಯಾ;ನೀನು ಏನು ಮಾಡಬಲ್ಲೆ;तुम्हें क्या क्या आता है;तुम क्या कर सकते हो",
     "photos=ನನ್ನ ಫೋಟೋಗಳನ್ನು ತೋರಿಸು;ಫೋಟೋಗಳನ್ನು ತೋರಿಸು;ಫೋಟೋ ತೋರಿಸು",
     "stop=बस अब रुक जाओ;अब बस करो;बस करो;बस बहुत हुआ;अब चुप हो जाओ;ఇంక ఆపు;ఇక ఆపు;ఇంక చాలు;ఇక వద్దు;ಸಾಕು ಬಿಡು;ಇನ್ನು ಸಾಕು",
+    "media|next=ನೆಟ್ ಹಾಡು ಹಾಕು;ನೆಟ್ ಹಾಡು;ನೆಟ್ ಸಾಂಗ್;ನೆಟ್ ಸಾಂಗ್ ಹಾಕು;నెట్ సాంగ్;నెట్ పాట;నెట్ పాట పెట్టు;నెట్ సాంగ్ పెట్టు;नेट गाना;नेट सॉन्ग;नेट गाना चलाओ;नेट सॉन्ग चलाओ;net song;next hard to happen;next hard;next heart",
     "recents=go to recent apps;recent apps;open recent apps;show the recent apps;show my recent apps",
     "volume|50=half volume;volume half;set the volume to half;set volume to half;సగం సౌండ్;ಅರ್ಧ ಸೌಂಡ್;आधी आवाज़",
     "bright|50=half brightness;brightness half;set the brightness to half;set brightness to half;make the brightness half",

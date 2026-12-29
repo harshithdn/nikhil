@@ -30,7 +30,7 @@ final class Ears {
   /** How well the best of the waiting languages fits what was written so far. When none does, nobody who writes fairly good words is sent away. */
   private double other() { double v = 0; for (String l : queue) if (!l.equals("en")) for (Ear e : all()) { String t = Tongue.bare(e.text()); if (letters(t) > 3) v = Math.max(v, Tongue.fit(l, t, Collections.emptyList())); } return v; }
   /** Only a thing in English, and less of it than you said: "notification" was the beginning of "notification odu". */
-  static boolean thin(Tongue.Said s, double spoken) { return s.lang.equals("en") && letters(s.text) < spoken * 8.5 && !s.text.toLowerCase(Locale.ROOT).matches(".*\\b(?:open|close|play|pause|stop|start|show|turn|switch|read|go|take|put|make|set|call|send|tell|what|what's|how|when|where|who|which|is|are|increase|decrease|raise|lower|next|previous|back|home|scroll|search|find|lock|unlock|enable|disable|change|cancel|delete|skip|resume|kholo|chalao|karo|madu|cheyyi)\\b.*"); }
+  static boolean thin(Tongue.Said s, double spoken) { return s.lang.equals("en") && letters(s.text) < spoken * 8.5 && !Tongue.ends(s.text) && !s.text.toLowerCase(Locale.ROOT).matches(".*\\b(?:open|close|play|pause|stop|start|show|turn|switch|read|go|take|put|make|set|call|send|tell|what|what's|how|when|where|who|which|is|are|increase|decrease|raise|lower|next|previous|back|home|scroll|search|find|lock|unlock|enable|disable|change|cancel|delete|skip|resume|settings|kholo|chalao|karo|madu|cheyyi)\\b.*"); }
   /** Which of the waiting languages do the words so far sound like? "varthalu" is Telugu, no matter who writes it down. That one comes next. */
   private void guess() {
     if (queue.size() < 2) return; String best = null; double top = 0, first = 0; for (String l : queue) { double v = 0; if (!l.equals("en")) for (Ear e : all()) { String t = Tongue.bare(e.text()); if (letters(t) > 3) v = Math.max(v, Tongue.fit(l, t, Collections.emptyList())); } if (l.equals(queue.peek())) first = v; if (v > top) { top = v; best = l; } }
@@ -61,7 +61,7 @@ final class Ears {
   private static int letters(String t) { return Tongue.rough(t).replace(" ", "").length(); }
   /** Do two languages write the same sounds, and does it make sense in one of them? Then the others would only write them once more. English words come back this way in every alphabet. */
   private boolean agree(Map<String, List<String>> m, double spoken) {
-    List<String> b = new ArrayList<>(); List<Double> f = new ArrayList<>(); List<Boolean> much = new ArrayList<>(); for (String l : m.keySet()) { String x = words(m.get(l).get(0)); if (letters(x) < time(spoken) * 5) continue; StringBuilder s = new StringBuilder(); for (String w : x.trim().split("\\s+")) s.append(Tongue.bones(w)); if (s.length() > 2) { b.add(s.toString()); f.add(Tongue.fit(l, x, Collections.emptyList(), true)); much.add(x.trim().split("\\s+").length > 3 || Tongue.steps(l, x) != null); } } // two or three words that are no command may still be one in a language that has not been asked
+    List<String> b = new ArrayList<>(); List<Double> f = new ArrayList<>(); List<Boolean> much = new ArrayList<>(); for (String l : m.keySet()) { String x = words(m.get(l).get(0)); if (letters(x) < time(spoken) * 5) continue; StringBuilder s = new StringBuilder(); for (String w : x.trim().split("\\s+")) s.append(Tongue.bones(w)); if (s.length() > 2) { b.add(s.toString()); f.add(Tongue.fit(l, x, Collections.emptyList(), true)); boolean known = x.trim().split("\\s+").length > 3 || Tongue.steps(l, x) != null; for (String o : m.get(l)) if (!known && Commands.like(Tongue.rough(o), Tongue.rough(x)) >= .85) known = Tongue.steps(l, words(o)) != null; much.add(known); } } // two or three words that are no command may still be one in a language that has not been asked
     for (int x = 0; x < b.size(); x++) for (int y = 0; y < x; y++) if (Commands.like(b.get(x), b.get(y)) >= 0.78 && Math.max(f.get(x), f.get(y)) >= 0.9 && (queue.isEmpty() || much.get(f.get(x) > f.get(y) ? x : y))) return true; return false;
   }
   /** Do the two that know English write nearly the same, and is it English? Then nobody else has to be asked. */
@@ -113,6 +113,7 @@ final class Ears {
     if (same % 4 == 3) swap(names, t > 250 ? spoken : 0);
     boolean silent = !far.isEmpty(), cut = Ear.cut(); for (Ear e : far.values()) silent &= (cut || !e.over()) && e.text().isEmpty();
     if (t > 1200 && same > 6 && !m.isEmpty() && clear.test(m)) return m; // something Nikhil can do, and nobody has written more for a while
+    if (t > 1200 && n && google && same > 6 && !m.isEmpty() && (over > 2 && t > 1400 || Tongue.choose(m, "en", names).steps != null)) return m; // three have finished, and the last one asked writes nothing more: it would only cost seconds
     if (t > (cut ? 250 : 1300) && silent && n && same > (cut ? 2 : 6) && m.containsKey("en") && (sense || Tongue.fit("en", m.get("en").get(0), Collections.emptyList()) >= 0.75)) return m; // Google does not answer now, so what this phone heard has to do
     return t > 900 && (open == 0 || t > 1600) && nothing() ? m : null;
   }
