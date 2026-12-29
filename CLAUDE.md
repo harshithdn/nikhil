@@ -126,7 +126,7 @@ Apps, buttons by name or number (`Marks`: "show numbers"), scrolling, zoom, spli
 - Mute the phone with the volume key (`input keyevent 25`); nothing else works on this phone. Key 59 keeps the screen on.
 
 ## Where things stand (29 December 2026)
-Version 8.0 is on the branch `nikhil-7.2-voice-languages`. In one night: hearing rebuilt (name, voice check, recognisers, sound-alike search), a new app, about 200 new abilities and sentences, voice unlock.
+Version 8.0 is the main version (`main`). In one night: hearing rebuilt (name, voice check, recognisers, sound-alike search), a new app, about 200 new abilities and sentences, voice unlock.
 
 ### Tested, and how (29 December)
 - The user's own recordings through the test microphone, quiet room, "Listen only to me" on: the name 12 of 13, commands 33 of 36, half of the answers within 0.85 s of the last word. With rain, a fan, a TV or a train mixed in: the name 31 of 32; sentences 7 of 9 in rain and 27 of 27 with music, a fan and a TV. Three minutes of TV talk, twice: no false wake-up.
