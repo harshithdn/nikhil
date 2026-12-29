@@ -88,6 +88,11 @@ final class Ears {
   }
   /** Who said that it understood nothing makes room at once. */
   private void free() { if (calm > 0 && !queue.isEmpty()) for (Ear e : far.values()) if (!e.over() && !e.gave && e.text().isEmpty() && e.blank(calm)) e.give(); }
+  /** Has somebody already written more than this, with another end? "Remind me to call Amma tomorrow", while another one has "... tomorrow 10": then the last words are still on their way to the one who understands them. */
+  boolean more(String text) {
+    String x = Tongue.rough(text).replace(" ", ""); if (x.length() < 4) return false; boolean longer = false;
+    for (Ear e : all()) { String y = Tongue.rough(words(e.text())).replace(" ", ""); if (y.length() < x.length() + 2) { if (e.sure(calm) && Commands.like(x, y) >= .85) return false; continue; } longer |= Commands.like(x.substring(x.length() - 4), y.substring(y.length() - 4)) < .5; } return longer;
+  }
   /** Has everybody written all they heard and is nobody left to ask, or is one of them quite sure? */
   boolean settled(double spoken) { if (calm > 0 && strong(spoken)) return true; if (calm == 0 || !queue.isEmpty() || far.isEmpty()) return false; boolean any = false; for (Ear e : far.values()) { if (!e.sure(calm)) return false; any |= !e.text().isEmpty(); } return any; }
   /** The sound is over: waits until everyone has finished, or until there is no doubt. clear: is this a known command? spoken: how many seconds you talked. */
